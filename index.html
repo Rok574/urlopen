@@ -1,1292 +1,1134 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>New Tab</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          boxShadow: {
-            'omnibox': '0 1px 6px rgba(32, 33, 36, 0.28)',
-            'omnibox-dark': '0 2px 8px rgba(0, 0, 0, 0.45)',
-            'pill': '0 3px 6px rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.23)',
-          }
-        }
-      }
-    }
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Tab</title>
+<style>
+:root {
+  --bg: #fff;
+  --surface: #fff;
+  --soft: #f1f3f4;
+  --text: #202124;
+  --muted: #5f6368;
+  --line: #dadce0;
+  --accent: #1a73e8;
+  --on-accent: #fff;
+  --danger: #c5221f;
+  color-scheme: light;
+}
+:root[data-mode="dark"] {
+  --bg: #202124;
+  --surface: #292a2d;
+  --soft: #35363a;
+  --text: #e8eaed;
+  --muted: #a6abb0;
+  --line: #46474b;
+  --on-accent: #17181a;
+  --danger: #f28b82;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg) center / cover no-repeat fixed;
+  color: var(--text);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+header { display: flex; justify-content: flex-end; padding: 12px 16px; }
+.text-btn { padding: 7px 12px; border-radius: 8px; color: var(--muted); }
+.text-btn:hover { background: var(--soft); color: var(--text); }
+
+main { width: 100%; max-width: 616px; margin: 0 auto; padding: 11vh 16px 40px; text-align: center; }
+#clock { font-size: clamp(48px, 10vw, 68px); font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+#date { margin-top: 4px; color: var(--muted); font-size: 15px; }
+
+#searchForm { position: relative; margin-top: 28px; text-align: left; }
+.omnibox {
+  display: flex; align-items: center; gap: 12px;
+  height: 48px; padding: 0 8px 0 16px;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.omnibox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.omnibox > svg { color: var(--muted); }
+#query { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font-size: 16px; }
+#query::placeholder { color: var(--muted); }
+.icon-btn { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); flex: none; }
+.icon-btn:hover { background: var(--soft); color: var(--text); }
+
+#suggestions {
+  position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0;
+  list-style: none; padding: 6px;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.14);
+}
+#suggestions li { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
+#suggestions li[aria-selected="true"] { background: var(--soft); }
+#suggestions svg { color: var(--muted); }
+.label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.label b { font-weight: 600; }
+#suggestions .forget { width: 24px; height: 24px; margin: -3px 0; }
+#suggestions .forget svg { width: 14px; height: 14px; }
+.hint { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+
+#shortcuts { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 32px; }
+.tile { position: relative; width: 100px; }
+.tile > a, .tile > button {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: 100%; padding: 12px 8px; border-radius: 12px;
+  text-decoration: none; color: inherit; font-size: 12px;
+}
+.tile > a:hover, .tile > button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.tile .label { flex: none; width: 100%; text-align: center; }
+.badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--soft); color: var(--text); font-size: 17px; font-weight: 600; }
+.badge img { width: 22px; height: 22px; }
+.tile .edit { position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; opacity: 0; background: var(--surface); color: var(--text); }
+.tile:hover .edit, .tile .edit:focus-visible { opacity: 1; }
+.tile .edit svg { width: 14px; height: 14px; }
+@media (hover: none) { .tile .edit { opacity: 1; } }
+
+body.has-wallpaper header .text-btn { background: rgba(0,0,0,.35); color: #fff; }
+body.has-wallpaper #clock, body.has-wallpaper #date, body.has-wallpaper .tile > a, body.has-wallpaper .tile > button { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+body.has-wallpaper .badge { text-shadow: none; }
+
+dialog { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+#drawer {
+  position: fixed; inset: 0 0 0 auto; margin: 0;
+  width: min(360px, 100%); height: 100%; max-height: 100%;
+  border-width: 0 0 0 1px;
+}
+#drawer { overflow: clip; padding: 0; }
+.panel { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); }
+.sub { z-index: 1; transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
+.sub.open { transform: none; visibility: visible; transition: transform .25s ease; }
+.sub .bar { justify-content: flex-start; }
+@media (prefers-reduced-motion: reduce) { .sub, .sub.open { transition: none; } }
+.nav-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font-weight: 600; }
+.nav-row .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-weight: 400; color: var(--muted); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.bar:last-child { border: 0; border-top: 1px solid var(--line); }
+h2 { font-size: 16px; font-weight: 600; }
+.scroll { flex: 1; overflow-y: auto; }
+section { padding: 18px 20px; border-bottom: 1px solid var(--line); }
+section:last-child { border: 0; }
+h3 { margin-bottom: 12px; font-size: 14px; font-weight: 600; }
+.segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--soft); }
+.segmented button { padding: 6px; border-radius: 8px; }
+.segmented [aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.swatches { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.swatches button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+.custom { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px dashed var(--muted); cursor: pointer; }
+.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.custom svg { width: 14px; height: 14px; }
+.custom.active { border: 0; color: var(--on-accent); background: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+.custom:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatches [aria-pressed="true"], .walls [aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.walls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.walls button { height: 60px; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); font-size: 11px; line-height: 1.2; }
+.walls img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#credit { position: fixed; left: 12px; bottom: 10px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #fff; text-decoration: none; text-shadow: 0 1px 3px #000; }
+#credit:hover { text-decoration: underline; }
+#dropzone { width: 100%; margin-top: 12px; padding: 14px; border: 1px dashed var(--line); border-radius: 8px; overflow-wrap: anywhere; color: var(--muted); }
+#dropzone:hover, #dropzone.over { border-color: var(--accent); color: var(--text); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
+#shortcutList { list-style: none; margin: 8px 0; }
+#shortcutList small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.btn { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; }
+.btn:hover { background: var(--soft); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.link { color: var(--danger); padding: 6px 0; }
+.link:hover { text-decoration: underline; }
+.actions { display: flex; gap: 8px; margin-top: 8px; }
+
+#editor { margin: auto; width: min(360px, calc(100% - 32px)); padding: 20px; border-radius: 14px; }
+#editor label { display: block; margin-top: 14px; color: var(--muted); font-size: 13px; }
+#editor input { display: block; width: 100%; margin-top: 5px; padding: 8px 10px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
+#urlError { margin-top: 6px; color: var(--danger); font-size: 12px; }
+#editor .actions { justify-content: flex-end; margin-top: 20px; }
+#editor .link { margin-right: auto; }
+
+#toast { position: fixed; inset: auto auto 24px 50%; transform: translateX(-50%); margin: 0; border: 0; padding: 8px 14px; border-radius: 8px; background: #111; color: #fff; font-size: 13px; }
+
+@media (max-width: 440px) { .tile { width: calc(25% - 3px); } }
+</style>
 </head>
-<body class="min-h-screen w-full overflow-x-hidden transition-colors duration-300 select-none flex flex-col justify-between bg-cover bg-center bg-no-repeat" id="appBody">
+<body>
+<header>
+  <button type="button" class="text-btn" id="openDrawer">Customize IWA</button>
+</header>
 
-  <div id="bgOverlay" class="fixed inset-0 pointer-events-none transition-opacity duration-300 opacity-0 bg-black/30 z-0"></div>
+<main>
+  <div id="clock"></div>
+  <div id="date" hidden></div>
 
-  <header class="relative z-30 w-full flex items-center justify-end px-4 sm:px-6 py-3.5 text-xs sm:text-sm font-medium">
-    <button 
-      id="openCustomizeBtn" 
-      type="button"
-      class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium shadow-pill transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-    >
-      <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/>
-      </svg>
-      <span class="pointer-events-none">Customize IWA</span>
-    </button>
-  </header>
-
-  <main class="relative z-20 flex-1 flex flex-col items-center justify-center px-4 w-full max-w-3xl mx-auto -mt-10 sm:-mt-14">
-    
-    <div id="clockContainer" class="mb-7 sm:mb-8 text-center transition-all duration-300">
-      <div id="liveClock" class="text-5xl sm:text-7xl font-semibold tracking-tight tabular-nums leading-none">
-        9:00 pm
-      </div>
-      <div id="clockSubtitle" class="hidden mt-2 text-sm sm:text-base font-medium opacity-80"></div>
+  <form id="searchForm" role="search">
+    <div class="omnibox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="query" type="text" placeholder="Search or enter address" aria-label="Search or enter address" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+      <button type="button" class="icon-btn" id="clearQuery" aria-label="Clear" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button type="submit" class="icon-btn" aria-label="Go"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
     </div>
+    <ul id="suggestions" role="listbox" hidden></ul>
+  </form>
 
-    <form id="urlForm" class="w-full max-w-[584px] relative group">
-      <div id="omniboxWrapper" class="flex items-center w-full h-11 sm:h-12 px-4 rounded-full transition-all duration-150 shadow-omnibox hover:shadow-lg focus-within:shadow-lg bg-white text-gray-800 relative z-30">
-        <span id="omniboxLeadingIcon" class="text-gray-400 mr-3 flex-shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
-          </svg>
-        </span>
+  <nav id="shortcuts" aria-label="Shortcuts"></nav>
+</main>
 
-        <input 
-          type="text" 
-          id="urlInput" 
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Search or enter a website URL" 
-          required 
-          autofocus
-          class="w-full bg-transparent border-none outline-none text-sm sm:text-base placeholder-gray-500"
-        >
+<a id="credit" target="_blank" rel="noopener" hidden></a>
 
-        <button 
-          type="button" 
-          id="clearInputBtn" 
-          title="Clear"
-          class="hidden p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors mr-1"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
-
-        <button 
-          type="submit" 
-          id="goBtn"
-          title="Go"
-          class="p-1.5 rounded-full text-blue-600 hover:bg-blue-50 transition-colors flex-shrink-0"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
-          </svg>
-        </button>
+<dialog id="drawer" aria-labelledby="drawerTitle">
+  <div class="panel" id="mainPanel">
+  <div class="bar">
+    <h2 id="drawerTitle">Customize IWA</h2>
+    <button type="button" class="icon-btn" id="closeDrawer" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="scroll">
+    <section>
+      <h3>Theme</h3>
+      <div class="segmented" id="modes">
+        <button type="button" data-mode="light">Light</button>
+        <button type="button" data-mode="dark">Dark</button>
+        <button type="button" data-mode="system">System</button>
       </div>
-
-      <div id="searchDropdown" class="hidden absolute left-0 right-0 top-full -mt-1 pt-2 pb-2 rounded-b-3xl shadow-xl z-20 overflow-hidden bg-white text-gray-800 border-t border-gray-100">
-        <div id="searchResultsList" class="flex flex-col"></div>
-      </div>
-    </form>
-
-    <section id="shortcutsSection" class="mt-7 sm:mt-9 w-full max-w-[576px]">
-      <div id="shortcutsGrid" class="grid grid-cols-4 sm:grid-cols-5 gap-y-2 gap-x-1 sm:gap-x-2 justify-items-center">
+      <div class="swatches" id="themes"></div>
+    </section>
+    <section>
+      <button type="button" class="nav-row" id="openWalls" aria-controls="wallPanel">
+        <span>Wallpaper</span>
+        <span class="value" id="wallName"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+    </section>
+    <section>
+      <h3>Display</h3>
+      <label class="row">Date<input type="checkbox" data-setting="showDate"></label>
+      <label class="row">Seconds<input type="checkbox" data-setting="showSeconds"></label>
+      <label class="row">Shortcuts<input type="checkbox" data-setting="showShortcuts"></label>
+      <label class="row">Suggestions from Wikipedia<input type="checkbox" data-setting="liveSuggestions"></label>
+      <label class="row">Remember searches<input type="checkbox" data-setting="saveHistory"></label>
+      <button type="button" class="link" id="clearHistory">Clear search history</button>
+    </section>
+    <section>
+      <h3>Shortcuts</h3>
+      <ul id="shortcutList"></ul>
+      <div class="actions">
+        <button type="button" class="btn" id="addShortcut">Add shortcut</button>
+        <button type="button" class="link" id="removeAll">Remove all</button>
       </div>
     </section>
-
-  </main>
-
-  <footer class="relative z-10 w-full px-4 sm:px-6 py-4"></footer>
-
-  <div id="drawerBackdrop" class="fixed inset-0 bg-black/30 backdrop-blur-[1px] z-40 hidden transition-opacity duration-300 opacity-0"></div>
-
-  <aside id="customizeDrawer" class="fixed top-0 right-0 h-full w-full max-w-sm z-50 transform translate-x-full transition-transform duration-300 ease-out shadow-2xl flex flex-col overflow-hidden bg-white text-gray-800 border-l border-gray-200">
-    <div class="px-5 py-4 flex items-center justify-between border-b border-gray-200/80">
-      <div class="flex items-center gap-2.5">
-        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42"/>
-        </svg>
-        <h2 class="font-semibold text-base">Customize IWA</h2>
-      </div>
-      <button id="closeCustomizeBtn" type="button" class="p-2 rounded-full hover:bg-gray-100 text-gray-500 transition-colors" title="Close">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
-      </button>
+  </div>
+  <div class="bar">
+    <button type="button" class="link" id="resetAll">Reset everything</button>
+    <button type="button" class="btn primary" id="done">Done</button>
+  </div>
+  </div>
+  <div class="panel sub" id="wallPanel" role="group" aria-labelledby="wallTitle" inert>
+    <div class="bar">
+      <button type="button" class="icon-btn" id="backWalls" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2 id="wallTitle">Wallpaper</h2>
     </div>
-
-    <div class="flex-1 overflow-y-auto p-5 space-y-6 text-sm">
-      
-      <div class="space-y-3">
-        <h3 class="font-semibold text-xs uppercase tracking-wider text-gray-500">Appearance & Theme</h3>
-        
-        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-gray-100" id="modeToggleContainer">
-          <button type="button" data-mode="light" class="mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all bg-white shadow-sm text-gray-900">
-            <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/></svg>
-            Light
-          </button>
-          <button type="button" data-mode="dark" class="mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all text-gray-600 hover:text-gray-900">
-            <svg class="w-4 h-4 text-indigo-400" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>
-            Dark
-          </button>
-        </div>
-
-        <div class="pt-1">
-          <label class="block text-xs font-medium text-gray-600 mb-2">IWA Color Palette</label>
-          <div id="colorSwatches" class="grid grid-cols-6 gap-2.5">
-          </div>
-        </div>
-      </div>
-
-      <hr class="border-gray-200/80">
-
-      <div class="space-y-3">
-        <h3 class="font-semibold text-xs uppercase tracking-wider text-gray-500">Background</h3>
-        
-        <div id="wallpaperPresets" class="grid grid-cols-4 gap-2">
-        </div>
-
-        <div class="pt-1 space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="customBgFile" class="block text-xs font-medium text-gray-600 dark:text-gray-300">Upload Custom Wallpaper</label>
-            <button type="button" id="clearUploadedBgBtn" class="hidden text-xs text-red-500 hover:underline font-medium">
-              Clear Uploaded Image
-            </button>
-          </div>
-          
-          <input 
-            type="file" 
-            id="customBgFile" 
-            accept="image/*" 
-            class="hidden"
-          >
-
-          <div 
-            id="bgDropzone" 
-            role="button"
-            tabindex="0"
-            class="border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-xl p-3.5 text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-1.5"
-          >
-            <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
-            </svg>
-            <span id="bgDropzoneLabel" class="text-xs font-medium">Click to upload or drag & drop image</span>
-            <span class="text-[11px] opacity-60">PNG, JPG, WebP (auto-optimized to save)</span>
-          </div>
-        </div>
-      </div>
-
-      <hr class="border-gray-200/80">
-
-      <div class="space-y-3">
-        <h3 class="font-semibold text-xs uppercase tracking-wider text-gray-500">Clock Display</h3>
-        
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium">Show Date Below Time</span>
-          <input type="checkbox" id="showDateToggle" class="w-4 h-4 accent-blue-600 rounded cursor-pointer">
-        </div>
-
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium">Show Seconds</span>
-          <input type="checkbox" id="showSecondsToggle" class="w-4 h-4 accent-blue-600 rounded cursor-pointer">
-        </div>
-      </div>
-
-      <hr class="border-gray-200/80">
-
-      <div class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="font-semibold text-xs uppercase tracking-wider text-gray-500">Shortcuts</h3>
-          <input type="checkbox" id="showShortcutsToggle" class="w-4 h-4 accent-blue-600 rounded cursor-pointer" checked>
-        </div>
-        <p class="text-xs text-gray-500">Manage quick-access website tiles below the address bar.</p>
-        
-        <div id="drawerShortcutsList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-        </div>
-
-        <div class="flex gap-2 pt-1">
-          <button type="button" id="drawerAddShortcutBtn" class="flex-1 py-2 px-3 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 font-medium text-xs transition-colors">
-            + Add Shortcut
-          </button>
-          <button type="button" id="resetShortcutsBtn" class="py-2 px-3 rounded-lg border border-gray-300 hover:bg-gray-100 text-xs font-medium transition-colors">
-            Reset Defaults
-          </button>
-        </div>
-      </div>
-
-    </div>
-
-    <div class="p-4 border-t border-gray-200/80 flex items-center justify-between bg-gray-50/50">
-      <button type="button" id="resetAllBtn" class="text-xs text-red-600 hover:underline font-medium">
-        Reset all to default
-      </button>
-      <button type="button" id="doneCustomizeBtn" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-full transition-colors">
-        Done
-      </button>
-    </div>
-  </aside>
-
-  <div id="shortcutModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-[1px]">
-    <div id="shortcutModalCard" class="w-full max-w-sm rounded-2xl bg-white text-gray-800 shadow-2xl p-6 space-y-4 transform transition-all">
-      <h3 id="shortcutModalTitle" class="text-base font-semibold">Add shortcut</h3>
-      
-      <form id="shortcutForm" class="space-y-3.5">
-        <input type="hidden" id="shortcutEditIndex" value="-1">
-        
-        <div>
-          <label for="shortcutNameInput" class="block text-xs font-medium text-gray-600 mb-1">Name</label>
-          <input 
-            type="text" 
-            id="shortcutNameInput" 
-            required 
-            maxlength="20"
-            placeholder="YouTube" 
-            class="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-transparent"
-          >
-        </div>
-
-        <div>
-          <label for="shortcutUrlInput" class="block text-xs font-medium text-gray-600 mb-1">URL</label>
-          <input 
-            type="text" 
-            id="shortcutUrlInput" 
-            required 
-            placeholder="youtube.com" 
-            class="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-transparent"
-          >
-        </div>
-
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" id="deleteShortcutModalBtn" class="hidden px-3 py-2 rounded-full text-xs font-medium text-red-600 hover:bg-red-50 transition-colors">
-            Remove
-          </button>
-          <div class="flex items-center gap-2 ml-auto">
-            <button type="button" id="cancelShortcutBtn" class="px-4 py-2 rounded-full text-xs font-medium text-blue-600 hover:bg-blue-50 transition-colors">
-              Cancel
-            </button>
-            <button type="submit" class="px-5 py-2 rounded-full text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors">
-              Done
-            </button>
-          </div>
-        </div>
-      </form>
+    <div class="scroll">
+      <section>
+        <div class="walls" id="walls"></div>
+        <button type="button" id="dropzone">Upload or drop an image</button>
+        <input type="file" id="file" accept="image/*" hidden>
+        <button type="button" class="link" id="removeImage" hidden>Remove image</button>
+      </section>
     </div>
   </div>
+</dialog>
 
-  <div id="toastMsg" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-gray-900 text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
-    Saved!
-  </div>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form id="editorForm" novalidate>
+    <h2 id="editorTitle"></h2>
+    <label>Name<input id="nameInput" maxlength="30" autocomplete="off"></label>
+    <label>URL<input id="urlInput" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com"></label>
+    <p id="urlError" role="alert" hidden>Enter a valid web address.</p>
+    <div class="actions">
+      <button type="button" class="link" id="deleteShortcut">Remove</button>
+      <button type="button" class="btn" id="cancelEdit">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
 
-  <script>
-    (function () {
-      'use strict';
+<template id="icon-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></template>
+<template id="icon-history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></template>
+<template id="icon-close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></template>
+<template id="icon-url"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18"/></svg></template>
+<template id="icon-math"><svg viewBox="0 0 24 24"><path d="M6 9h12M6 15h12"/></svg></template>
+<template id="icon-plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></template>
+<template id="icon-edit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg></template>
 
-      const DEFAULT_SHORTCUTS = [];
+<div id="toast" role="status" popover="manual"></div>
 
-      const COLOR_THEMES = [
-        { id: 'classic', name: 'Classic', lightBg: '#ffffff', darkBg: '#202124', accent: '#1a73e8', swatch: '#e8eaed' },
-        { id: 'blue', name: 'Ocean Blue', lightBg: '#eef4ff', darkBg: '#162032', accent: '#2563eb', swatch: '#93c5fd' },
-        { id: 'sage', name: 'Sage Green', lightBg: '#eff6f1', darkBg: '#16261e', accent: '#16a34a', swatch: '#86efac' },
-        { id: 'lavender', name: 'Lavender', lightBg: '#f4f0ff', darkBg: '#211933', accent: '#7c3aed', swatch: '#c4b5fd' },
-        { id: 'rose', name: 'Soft Rose', lightBg: '#fff1f2', darkBg: '#2c161b', accent: '#e11d48', swatch: '#fda4af' },
-        { id: 'sand', name: 'Warm Sand', lightBg: '#fbf7f0', darkBg: '#272118', accent: '#d97706', swatch: '#fcd34d' }
-      ];
+<script>
+(() => {
+  'use strict';
 
-      const WALLPAPER_PRESETS = [
-        { id: 'none', label: 'Solid', value: '' },
-        { id: 'aurora', label: 'Aurora', value: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-        { id: 'sunset', label: 'Sunset', value: 'linear-gradient(135deg, #ff7e5f 0%, #feb47b 100%)' },
-        { id: 'ocean', label: 'Deep Sea', value: 'linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)' },
-        { id: 'mint', label: 'Fresh Mint', value: 'linear-gradient(120deg, #84fab0 0%, #8fd3f4 100%)' },
-        { id: 'midnight', label: 'Midnight', value: 'linear-gradient(to right, #141e30, #243b55)' },
-        { id: 'peach', label: 'Peach', value: 'linear-gradient(135deg, #f6d365 0%, #fda085 100%)' },
-        { id: 'cosmic', label: 'Cosmic', value: 'linear-gradient(135deg, #30cfd0 0%, #330867 100%)' }
-      ];
+  const STORAGE_KEY = 'iwa_newtab_settings_v1';
+  const MAX_SHORTCUTS = 10;
+  const SEARCH_URL = 'https://www.google.com/search?q=';
+  const HISTORY_KEY = 'iwa_newtab_history_v1';
+  const MAX_HISTORY = 100;
+  const MAX_SUGGESTIONS = 8;
 
-      const DEFAULT_STATE = {
-        mode: 'light',
-        themeId: 'classic',
-        wallpaperType: 'preset',
-        wallpaperValue: '',
-        wallpaperName: '',
-        showDate: false,
-        showSeconds: false,
-        showShortcuts: true,
-        shortcuts: [...DEFAULT_SHORTCUTS]
-      };
+  const SITES = [
+    ['YouTube', 'youtube.com'], ['Gmail', 'mail.google.com'], ['Google Drive', 'drive.google.com'],
+    ['Google Docs', 'docs.google.com'], ['Google Classroom', 'classroom.google.com'], ['Google Calendar', 'calendar.google.com'],
+    ['Google Maps', 'maps.google.com'], ['Google Translate', 'translate.google.com'], ['Wikipedia', 'wikipedia.org'],
+    ['GitHub', 'github.com'], ['Reddit', 'reddit.com'], ['Amazon', 'amazon.com'], ['Netflix', 'netflix.com'],
+    ['Spotify', 'open.spotify.com'], ['Discord', 'discord.com'], ['Twitch', 'twitch.tv'], ['Instagram', 'instagram.com'],
+    ['LinkedIn', 'linkedin.com'], ['Canva', 'canva.com'], ['Stack Overflow', 'stackoverflow.com']
+  ];
 
-      const STORAGE_KEY = 'iwa_newtab_settings_v1';
-      let state = loadState();
+  const KEYWORDS = {
+    yt: ['YouTube', 'https://www.youtube.com/results?search_query='],
+    w: ['Wikipedia', 'https://en.wikipedia.org/w/index.php?search='],
+    maps: ['Google Maps', 'https://www.google.com/maps/search/'],
+    gh: ['GitHub', 'https://github.com/search?q='],
+    img: ['Google Images', 'https://www.google.com/search?udm=2&q=']
+  };
 
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return { ...DEFAULT_STATE, shortcuts: [...DEFAULT_SHORTCUTS] };
-          const parsed = JSON.parse(raw);
-          return {
-            ...DEFAULT_STATE,
-            ...parsed,
-            shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : [...DEFAULT_SHORTCUTS]
-          };
-        } catch (err) {
-          console.warn('Could not load saved settings:', err);
-          return { ...DEFAULT_STATE, shortcuts: [...DEFAULT_SHORTCUTS] };
-        }
+  const THEMES = [
+    { id: 'classic', name: 'Classic', light: '#ffffff', dark: '#202124', accent: '#1a73e8', accentDark: '#8ab4f8' },
+    { id: 'blue', name: 'Blue', light: '#f0f4fa', dark: '#18202d', accent: '#2459c4', accentDark: '#93b4f5' },
+    { id: 'sage', name: 'Sage', light: '#f1f5f1', dark: '#19231d', accent: '#35714a', accentDark: '#96c7a5' },
+    { id: 'lavender', name: 'Lavender', light: '#f4f2f8', dark: '#211d2b', accent: '#6750a4', accentDark: '#c3b2ee' },
+    { id: 'rose', name: 'Rose', light: '#faf1f2', dark: '#2a1c1f', accent: '#b0395a', accentDark: '#f0a8ba' },
+    { id: 'sand', name: 'Sand', light: '#f8f5ee', dark: '#26221b', accent: '#8a5a12', accentDark: '#e2bd7e' }
+  ];
+
+  const PHOTOS = [
+    { name: 'Moraine Lake', file: 'Moraine Lake 17092005.jpg' },
+    { name: 'Peyto Lake', file: 'Peyto Lake-Banff NP-Canada.jpg' },
+    { name: 'Salar de Uyuni', file: 'Salar de Uyuni, Bolivia, 2016-02-04, DD 10-12 HDR.JPG' },
+    { name: 'Isla del Pescado', file: 'Isla del Pescado, Salar de Uyuni, Bolivia, 2016-02-04, DD 42.JPG' },
+    { name: 'Faial Caldera', file: 'Caldeira, isla de Fayal, Azores, Portugal, 2020-07-28, DD 25-30 PAN.jpg' },
+    { name: 'La Fuentona', file: 'La Fuentona, Muriel de la Fuente, Soria, España, 2021-08-28, DD 42.jpg' },
+    { name: 'Chacaltaya', file: 'Chacaltaya Pano MC.jpg' },
+    { name: 'Hoverla', file: 'Tam za tumanamy Goverla.jpg' }
+  ];
+
+  const COMMONS_API = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url%7Cextmetadata&iiextmetadatafilter=Artist%7CLicenseShortName';
+  const CACHE_NAME = 'newtab-wallpapers';
+
+  const DEFAULTS = {
+    mode: 'light',
+    themeId: 'classic',
+    customAccent: '#1a73e8',
+    wallpaperType: 'photo',
+    wallpaperValue: 'daily',
+    wallpaperName: '',
+    showDate: false,
+    showSeconds: false,
+    showShortcuts: true,
+    liveSuggestions: true,
+    saveHistory: true,
+    shortcuts: []
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  const query = $('query');
+  const list = $('suggestions');
+  const drawer = $('drawer');
+  const editor = $('editor');
+
+  let state = load();
+  let history = loadHistory();
+  let remote = [];
+  const remoteCache = new Map();
+  let items = [];
+  let selected = -1;
+  let debounce;
+  let controller;
+  let editing = -1;
+  let toastTimer;
+  let wallKey = null;
+  let objectUrl = '';
+  let thumbsRequested = false;
+
+  function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+
+  function icon(name) {
+    return $('icon-' + name).content.firstElementChild.cloneNode(true);
+  }
+
+  function load() {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch {
+      saved = {};
+    }
+    const next = { ...DEFAULTS, ...saved };
+    next.shortcuts = (Array.isArray(saved.shortcuts) ? saved.shortcuts : [])
+      .filter((s) => s && typeof s.name === 'string' && typeof s.url === 'string' && toUrl(s.url));
+    if (next.wallpaperType === 'preset') {
+      next.wallpaperType = next.wallpaperValue ? 'photo' : 'none';
+      next.wallpaperValue = next.wallpaperValue ? 'daily' : '';
+    }
+    if (!/^#[0-9a-f]{6}$/i.test(next.customAccent)) next.customAccent = DEFAULTS.customAccent;
+    return next;
+  }
+
+  function update(changes) {
+    const previous = state;
+    state = { ...state, ...changes };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      state = previous;
+      toast('Could not save. Browser storage may be full or blocked.');
+      render();
+      return false;
+    }
+    render();
+    return true;
+  }
+
+  function toast(message) {
+    const node = $('toast');
+    node.textContent = message;
+    if (node.showPopover) {
+      if (node.matches(':popover-open')) node.hidePopover();
+      node.showPopover();
+    }
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.hidePopover && node.hidePopover(), 2500);
+  }
+
+  function toUrl(input) {
+    const text = String(input).trim();
+    if (!text || /\s/.test(text)) return '';
+    const hasScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(text);
+    if (!hasScheme && /^(javascript|data|vbscript):/i.test(text)) return '';
+    const local = /^(localhost|(\d{1,3}\.){3}\d{1,3}|\[[\da-f:]+\])(:\d+)?([/?#].*)?$/i.test(text);
+    const domain = /^([\p{L}\p{N}-]+\.)+(\p{L}{2,}|xn--[a-z\d-]+)\.?(:\d+)?([/?#].*)?$/iu.test(text);
+    if (!hasScheme && !local && !domain) return '';
+    try {
+      const url = new URL(hasScheme ? text : (local ? 'http://' : 'https://') + text);
+      return /^(javascript|data|vbscript):$/.test(url.protocol) ? '' : url.href;
+    } catch {
+      return '';
+    }
+  }
+
+  function keywordSearch(input) {
+    const [, key, rest] = input.trim().match(/^(\S+)\s+(.+)$/) || [];
+    if (!key || !Object.hasOwn(KEYWORDS, key.toLowerCase())) return null;
+    const [name, base] = KEYWORDS[key.toLowerCase()];
+    return { type: 'search', label: rest, hint: 'Search ' + name, href: base + encodeURIComponent(rest) };
+  }
+
+  const searchFor = (text) => SEARCH_URL + encodeURIComponent(text);
+
+  const destination = (text) => toUrl(text) || keywordSearch(text)?.href || searchFor(text.trim());
+
+  function loadHistory() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
+      return Array.isArray(saved) ? saved.filter((h) => h && typeof h.text === 'string' && /^https?:/.test(h.href)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory(next) {
+    history = next.slice(0, MAX_HISTORY);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    } catch {
+      return;
+    }
+  }
+
+  function visit(text, href) {
+    const clean = text.trim();
+    if (state.saveHistory && clean && calculate(clean) === null) {
+      const old = history.find((h) => h.href === href);
+      saveHistory([{ text: clean, href, count: (old?.count || 0) + 1, last: Date.now() }, ...history.filter((h) => h.href !== href)]);
+    }
+    closeSuggestions();
+    location.assign(href);
+  }
+
+  const rank = (entry) => entry.count / (1 + (Date.now() - entry.last) / 86400000);
+
+  function matches(text, needle) {
+    const value = text.toLowerCase().replace(/^https?:\/\/(www\.)?/, '');
+    return value.startsWith(needle) || value.includes(' ' + needle) || (needle.length > 2 && value.includes(needle));
+  }
+
+  function fromHistory(entry) {
+    const address = Boolean(toUrl(entry.text));
+    return { type: 'history', label: entry.text, hint: address ? 'Visited' : '', href: entry.href, saved: true };
+  }
+
+  function calculate(input) {
+    const text = input.replace(/\s+/g, '');
+    if (!/^[\d.+\-*/%^()]+$/.test(text) || !/[\d)][+\-*/%^]/.test(text)) return null;
+    if (/^\d{1,4}([-/])\d{1,2}\1\d{1,4}$/.test(text) || /^\d{3}-\d{3,4}(-\d{4})?$/.test(text)) return null;
+    const tokens = text.match(/\d*\.?\d+\.?|\*\*|./g);
+    let i = 0;
+    const take = (...options) => (options.includes(tokens[i]) ? tokens[i++] : null);
+
+    function sum() {
+      let value = product();
+      let op;
+      while ((op = take('+', '-'))) value = op === '+' ? value + product() : value - product();
+      return value;
+    }
+    function product() {
+      let value = unary();
+      let op;
+      while ((op = take('*', '/', '%'))) {
+        const right = unary();
+        value = op === '*' ? value * right : op === '/' ? value / right : value % right;
       }
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          return true;
-        } catch (err) {
-          console.warn('Could not save customization:', err);
-          return false;
-        }
+      return value;
+    }
+    function unary() {
+      if (take('-')) return -unary();
+      if (take('+')) return unary();
+      const base = atom();
+      return take('^', '**') ? base ** unary() : base;
+    }
+    function atom() {
+      if (take('(')) {
+        const value = sum();
+        if (!take(')')) throw new Error('Unbalanced');
+        return value;
       }
+      const token = tokens[i++];
+      const value = Number(token);
+      if (token === undefined || Number.isNaN(value)) throw new Error('Invalid');
+      return value;
+    }
 
-      let toastTimer = null;
-      function showToast(msg) {
-        const toast = document.getElementById('toastMsg');
-        if (!toast) return;
-        toast.textContent = msg;
-        toast.classList.remove('opacity-0');
-        toast.classList.add('opacity-100');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toast.classList.remove('opacity-100');
-          toast.classList.add('opacity-0');
-        }, 2200);
-      }
+    try {
+      const value = sum();
+      return i === tokens.length && Number.isFinite(value) ? String(Number(value.toPrecision(12))) : null;
+    } catch {
+      return null;
+    }
+  }
 
-      function updateClock() {
-        const now = new Date();
-        let hours = now.getHours();
-        const ampm = hours >= 12 ? 'pm' : 'am';
-        hours = hours % 12;
-        if (hours === 0) hours = 12;
+  function localSuggestions(text) {
+    const needle = text.toLowerCase();
+    const url = toUrl(text);
+    const answer = calculate(text);
+    const result = [];
+    if (url) result.push({ type: 'url', label: url, hint: 'Open', href: url });
+    if (answer !== null) result.push({ type: 'math', label: '= ' + answer, hint: 'Calculator', href: searchFor(text) });
+    const keyword = !url && keywordSearch(text);
+    result.push(keyword || { type: 'search', label: text, hint: 'Google', href: searchFor(text) });
 
-        const minutes = String(now.getMinutes()).padStart(2, '0');
-        const seconds = String(now.getSeconds()).padStart(2, '0');
+    const seen = new Set(result.map((item) => item.href));
+    const add = (list, limit) => list.filter((item) => {
+      if (seen.has(item.href) || limit <= 0) return false;
+      seen.add(item.href);
+      limit -= 1;
+      return true;
+    }).forEach((item) => result.push(item));
 
-        const clockEl = document.getElementById('liveClock');
-        if (clockEl) {
-          clockEl.textContent = state.showSeconds
-            ? `${hours}:${minutes}:${seconds} ${ampm}`
-            : `${hours}:${minutes} ${ampm}`;
-        }
+    add(state.shortcuts
+      .filter((s) => matches(s.name, needle) || matches(s.url, needle))
+      .map((s) => ({ type: 'url', label: s.name, hint: new URL(toUrl(s.url)).host, href: toUrl(s.url) })), 3);
+    if (state.saveHistory) {
+      add(history
+        .filter((h) => matches(h.text, needle))
+        .sort((a, b) => rank(b) - rank(a))
+        .map(fromHistory), 4);
+    }
+    if (needle.length > 1) {
+      add(SITES
+        .filter(([name, host]) => matches(name, needle) || host.startsWith(needle))
+        .map(([name, host]) => ({ type: 'url', label: name, hint: host, href: toUrl(host) })), 2);
+    }
+    return result.slice(0, MAX_SUGGESTIONS);
+  }
 
-        const dateStr = now.toLocaleDateString(undefined, {
-          weekday: 'long',
-          month: 'short',
-          day: 'numeric'
+  function closeSuggestions() {
+    clearTimeout(debounce);
+    if (controller) controller.abort();
+    list.hidden = true;
+    selected = -1;
+    query.setAttribute('aria-expanded', 'false');
+    query.removeAttribute('aria-activedescendant');
+  }
+
+  function highlight() {
+    [...list.children].forEach((row, i) => row.setAttribute('aria-selected', String(i === selected)));
+    if (selected >= 0) query.setAttribute('aria-activedescendant', 'option' + selected);
+    else query.removeAttribute('aria-activedescendant');
+  }
+
+  function marked(label) {
+    const typed = query.value.trim();
+    const node = el('span', { className: 'label' });
+    if (typed && label.length > typed.length && label.toLowerCase().startsWith(typed.toLowerCase())) {
+      node.append(label.slice(0, typed.length), el('b', { textContent: label.slice(typed.length) }));
+    } else {
+      node.textContent = label;
+    }
+    return node;
+  }
+
+  function forget(item) {
+    saveHistory(history.filter((h) => h.href !== item.href));
+    suggest();
+  }
+
+  function showSuggestions() {
+    list.replaceChildren(...items.map((item, i) => {
+      const row = el('li', { id: 'option' + i, role: 'option' },
+        icon(item.type),
+        marked(item.label),
+        el('span', { className: 'hint', textContent: item.hint }));
+      if (item.saved) {
+        const remove = el('button', { type: 'button', className: 'icon-btn forget', tabIndex: -1, title: 'Remove from history (Shift+Delete)', ariaLabel: 'Remove from history' }, icon('close'));
+        remove.addEventListener('click', (e) => {
+          e.stopPropagation();
+          forget(item);
         });
-
-        const clockSubtitle = document.getElementById('clockSubtitle');
-        if (clockSubtitle) {
-          if (state.showDate) {
-            clockSubtitle.textContent = dateStr;
-            clockSubtitle.classList.remove('hidden');
-          } else {
-            clockSubtitle.classList.add('hidden');
-          }
-        }
+        row.append(remove);
       }
+      row.addEventListener('mousedown', (e) => e.preventDefault());
+      row.addEventListener('mousemove', () => { selected = i; highlight(); });
+      row.addEventListener('click', () => visit(item.type === 'math' ? '' : item.label, item.href));
+      return row;
+    }));
+    list.hidden = !items.length;
+    query.setAttribute('aria-expanded', String(Boolean(items.length)));
+    highlight();
+  }
 
-      function normalizeUrl(input) {
-        let trimmed = input.trim();
-        if (!trimmed) return '';
-        if (!/^https?:\/\//i.test(trimmed)) {
-          trimmed = 'https://' + trimmed;
-        }
-        return trimmed;
+  function showRecent() {
+    closeSuggestions();
+    if (!state.saveHistory || query.value.trim()) return;
+    items = history.slice(0, 6).map(fromHistory);
+    showSuggestions();
+  }
+
+  function combine(local, found) {
+    const seen = new Set(local.map((item) => item.label.toLowerCase()));
+    return local.concat(found.filter((item) => !seen.has(item.label.toLowerCase()))).slice(0, MAX_SUGGESTIONS);
+  }
+
+  function suggest() {
+    closeSuggestions();
+    const text = query.value.trim();
+    $('clearQuery').hidden = !query.value;
+    if (!text) {
+      remote = [];
+      showRecent();
+      return;
+    }
+    const local = localSuggestions(text);
+    const wanted = state.liveSuggestions && text.length > 1 && !toUrl(text) && !keywordSearch(text) && calculate(text) === null;
+    const needle = text.toLowerCase();
+    const cached = remoteCache.get(needle);
+    remote = wanted ? cached || remote.filter((item) => item.label.toLowerCase().startsWith(needle)) : [];
+    items = combine(local, remote);
+    showSuggestions();
+    if (!wanted || cached) return;
+
+    debounce = setTimeout(async () => {
+      controller = new AbortController();
+      const { signal } = controller;
+      try {
+        const response = await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=prefixsearch&gpslimit=5&prop=description&gpssearch=' + encodeURIComponent(text), { signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        const found = Object.values(data.query?.pages || {})
+          .sort((a, b) => a.index - b.index)
+          .map((page) => ({ type: 'search', label: page.title, hint: page.description || '', href: searchFor(page.title) }));
+        remoteCache.set(needle, found);
+        if (signal.aborted || query.value.trim() !== text) return;
+        remote = found;
+        items = combine(local, remote);
+        if (selected >= items.length) selected = -1;
+        showSuggestions();
+      } catch {
+        return;
       }
+    }, 150);
+  }
 
-      function resolveOmniboxDestination(input) {
-        const trimmed = input.trim();
-        if (!trimmed) return '';
+  const dayNumber = () => {
+    const now = new Date();
+    return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  };
 
-        const hasSpaces = /\s/.test(trimmed);
-        const hasProtocol = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed);
-        const looksLikeLocalhost = /^localhost(:\d+)?(\/.*)?$/i.test(trimmed);
-        const looksLikeIp = /^(\d{1,3}\.){3}\d{1,3}(:\d+)?(\/.*)?$/.test(trimmed);
-        const looksLikeDomain = !hasSpaces && /^[^\s.]+\.[a-zA-Z]{2,}(:\d+)?(\/.*)?$/.test(trimmed);
+  function photoFor(value) {
+    return PHOTOS.find((p) => p.file === value) || PHOTOS[dayNumber() % PHOTOS.length];
+  }
 
-        if (hasProtocol) {
-          return trimmed;
-        }
-        if (looksLikeLocalhost || looksLikeIp || looksLikeDomain) {
-          return 'https://' + trimmed;
-        }
+  async function lookup(photos, width) {
+    const titles = photos.map((p) => 'File:' + p.file).join('|');
+    const response = await fetch(`${COMMONS_API}&iiurlwidth=${width}&titles=${encodeURIComponent(titles)}`);
+    if (!response.ok) throw new Error('Lookup failed');
+    const { query: result } = await response.json();
+    const renamed = new Map((result.normalized || []).map((n) => [n.to, n.from]));
+    return new Map(Object.values(result.pages)
+      .filter((page) => page.imageinfo)
+      .map((page) => [(renamed.get(page.title) || page.title).slice(5), page.imageinfo[0]]));
+  }
 
-        return 'https://www.google.com/search?q=' + encodeURIComponent(trimmed);
+  async function fetchPhoto(photo) {
+    const base = 'https://wallpaper.invalid/' + encodeURIComponent(photo.file);
+    let cache;
+    try {
+      cache = await caches.open(CACHE_NAME);
+      const [image, meta] = await Promise.all([cache.match(base), cache.match(base + '.json')]);
+      if (image && meta) return { blob: await image.blob(), ...await meta.json() };
+    } catch {
+      cache = null;
+    }
+    const info = (await lookup([photo], 1920)).get(photo.file);
+    if (!info) throw new Error('Missing photo');
+    const response = await fetch(info.thumburl);
+    if (!response.ok) throw new Error('Download failed');
+    const blob = await response.blob();
+    const data = info.extmetadata || {};
+    const artist = (data.Artist?.value || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    const meta = {
+      credit: [photo.name, artist, data.LicenseShortName?.value, 'Wikimedia Commons'].filter(Boolean).join(' · '),
+      page: info.descriptionurl
+    };
+    if (cache) {
+      try {
+        await cache.put(base, new Response(blob));
+        await cache.put(base + '.json', new Response(JSON.stringify(meta)));
+      } catch {
+        await cache.delete(base);
       }
+    }
+    return { blob, ...meta };
+  }
 
-      const urlForm = document.getElementById('urlForm');
-      const urlInput = document.getElementById('urlInput');
-      const clearInputBtn = document.getElementById('clearInputBtn');
-      const omniboxWrapper = document.getElementById('omniboxWrapper');
-      const searchDropdown = document.getElementById('searchDropdown');
-      const searchResultsList = document.getElementById('searchResultsList');
+  function paint(url) {
+    document.body.style.backgroundImage = url ? `linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.25)), url("${url}")` : 'none';
+    document.body.classList.toggle('has-wallpaper', Boolean(url));
+  }
 
-      let currentSuggestions = [];
-      let activeSuggestionIndex = -1;
-      let suggestDebounceTimer = null;
-      let suggestAbortController = null;
+  async function applyWallpaper() {
+    const { wallpaperType: type, wallpaperValue: value } = state;
+    const photo = type === 'photo' ? photoFor(value) : null;
+    const key = photo ? photo.file : type === 'image' ? value : '';
+    if (key === wallKey) return;
+    wallKey = key;
+    $('credit').hidden = true;
+    if (!photo) {
+      paint(type === 'image' ? value : '');
+      return;
+    }
+    try {
+      const result = await fetchPhoto(photo);
+      if (wallKey !== key) return;
+      const url = URL.createObjectURL(result.blob);
+      paint(url);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = url;
+      $('credit').textContent = result.credit;
+      $('credit').href = result.page;
+      $('credit').hidden = false;
+    } catch {
+      if (wallKey !== key) return;
+      wallKey = null;
+      paint('');
+      toast('Could not load the background photo');
+    }
+  }
 
-      function isLikelyUrl(input) {
-        const trimmed = input.trim();
-        if (!trimmed) return false;
-        const hasSpaces = /\s/.test(trimmed);
-        const hasProtocol = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed);
-        const looksLikeLocalhost = /^localhost(:\d+)?(\/.*)?$/i.test(trimmed);
-        const looksLikeIp = /^(\d{1,3}\.){3}\d{1,3}(:\d+)?(\/.*)?$/.test(trimmed);
-        const looksLikeDomain = !hasSpaces && /^[^\s.]+\.[a-zA-Z]{2,}(:\d+)?(\/.*)?$/.test(trimmed);
-        return hasProtocol || looksLikeLocalhost || looksLikeIp || looksLikeDomain;
+  async function loadThumbs() {
+    if (thumbsRequested) return;
+    thumbsRequested = true;
+    try {
+      const found = await lookup(PHOTOS, 250);
+      PHOTOS.forEach((photo, i) => {
+        const info = found.get(photo.file);
+        if (!info) return;
+        const image = el('img', { alt: '', crossOrigin: 'anonymous' });
+        image.addEventListener('load', () => $('walls').children[i + 2].replaceChildren(image));
+        image.src = info.thumburl;
+      });
+    } catch {
+      thumbsRequested = false;
+    }
+  }
+
+  function tick() {
+    const now = new Date();
+    const options = { hour: 'numeric', minute: '2-digit' };
+    if (state.showSeconds) options.second = '2-digit';
+    $('clock').textContent = now.toLocaleTimeString(undefined, options);
+    $('date').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    $('date').hidden = !state.showDate;
+  }
+
+  function tile(shortcut, index) {
+    const href = toUrl(shortcut.url);
+    const initial = (shortcut.name.trim()[0] || '?').toUpperCase();
+    const badge = el('span', { className: 'badge' });
+    const { hostname } = new URL(href);
+    badge.textContent = initial;
+    if (hostname.includes('.')) {
+      const image = el('img', { alt: '', src: `https://icons.duckduckgo.com/ip3/${hostname}.ico` });
+      image.addEventListener('load', () => badge.replaceChildren(image));
+    }
+    const edit = el('button', { type: 'button', className: 'icon-btn edit', ariaLabel: 'Edit ' + shortcut.name }, icon('edit'));
+    edit.addEventListener('click', () => openEditor(index));
+    return el('div', { className: 'tile' },
+      el('a', { href, title: shortcut.name }, badge, el('span', { className: 'label', textContent: shortcut.name })),
+      edit);
+  }
+
+  function renderShortcuts() {
+    const nav = $('shortcuts');
+    const full = state.shortcuts.length >= MAX_SHORTCUTS;
+    nav.hidden = !state.showShortcuts;
+    nav.replaceChildren(...state.shortcuts.map(tile));
+    if (!full) {
+      const add = el('button', { type: 'button' },
+        el('span', { className: 'badge' }, icon('plus')),
+        el('span', { className: 'label', textContent: 'Add' }));
+      add.addEventListener('click', () => openEditor(-1));
+      nav.append(el('div', { className: 'tile' }, add));
+    }
+
+    $('shortcutList').replaceChildren(...state.shortcuts.map((shortcut, index) => {
+      const edit = el('button', { type: 'button', className: 'btn', textContent: 'Edit' });
+      edit.addEventListener('click', () => openEditor(index));
+      const text = el('div', {}, shortcut.name, el('small', { textContent: shortcut.url }));
+      text.style.minWidth = '0';
+      return el('li', { className: 'row' }, text, edit);
+    }));
+    $('addShortcut').disabled = full;
+    $('addShortcut').textContent = full ? `Limit of ${MAX_SHORTCUTS} reached` : 'Add shortcut';
+    $('removeAll').hidden = !state.shortcuts.length;
+  }
+
+  function textOn(hex) {
+    const [red, green, blue] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.179 ? '#000000' : '#ffffff';
+  }
+
+  function customTheme(color) {
+    return {
+      id: 'custom',
+      light: `color-mix(in srgb, ${color} 6%, #ffffff)`,
+      dark: `color-mix(in srgb, ${color} 9%, #1e1f21)`,
+      accent: color,
+      accentDark: color
+    };
+  }
+
+  function showWalls(open) {
+    $('wallPanel').classList.toggle('open', open);
+    $('wallPanel').inert = !open;
+    $('mainPanel').inert = open;
+  }
+
+  function render() {
+    const theme = state.themeId === 'custom'
+      ? customTheme(state.customAccent)
+      : THEMES.find((t) => t.id === state.themeId) || THEMES[0];
+    const dark = state.mode === 'dark' || (state.mode === 'system' && darkQuery.matches);
+    root.dataset.mode = dark ? 'dark' : 'light';
+    root.style.setProperty('--bg', dark ? theme.dark : theme.light);
+    root.style.setProperty('--accent', dark ? theme.accentDark : theme.accent);
+
+    root.style.setProperty('--on-accent', textOn(dark ? theme.accentDark : theme.accent));
+    $('customColor').value = state.customAccent;
+    $('customSwatch').classList.toggle('active', theme.id === 'custom');
+
+    const isImage = state.wallpaperType === 'image' && Boolean(state.wallpaperValue);
+    const photo = PHOTOS.find((p) => p.file === state.wallpaperValue);
+    $('wallName').textContent = isImage ? 'Your image'
+      : state.wallpaperType !== 'photo' ? 'None'
+      : photo ? photo.name : 'Daily';
+    applyWallpaper();
+
+    document.querySelectorAll('[data-mode]').forEach((button) => {
+      if (button !== root) button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode));
+    });
+    [...$('themes').querySelectorAll('button')].forEach((button, i) => button.setAttribute('aria-pressed', String(THEMES[i].id === theme.id)));
+    const choices = ['none', 'daily', ...PHOTOS.map((p) => p.file)];
+    const current = state.wallpaperType === 'photo' ? state.wallpaperValue : state.wallpaperType;
+    [...$('walls').children].forEach((button, i) => button.setAttribute('aria-pressed', String(choices[i] === current)));
+    document.querySelectorAll('[data-setting]').forEach((box) => { box.checked = Boolean(state[box.dataset.setting]); });
+    $('dropzone').textContent = isImage ? state.wallpaperName || 'Custom image' : 'Upload or drop an image';
+    $('removeImage').hidden = !isImage;
+
+    tick();
+    renderShortcuts();
+  }
+
+  function openEditor(index) {
+    editing = index;
+    const shortcut = state.shortcuts[index];
+    $('editorTitle').textContent = shortcut ? 'Edit shortcut' : 'Add shortcut';
+    $('nameInput').value = shortcut ? shortcut.name : '';
+    $('urlInput').value = shortcut ? shortcut.url : '';
+    $('urlError').hidden = true;
+    $('deleteShortcut').hidden = !shortcut;
+    editor.showModal();
+    $('nameInput').focus();
+  }
+
+  function removeShortcut(index) {
+    if (update({ shortcuts: state.shortcuts.filter((_, i) => i !== index) })) toast('Shortcut removed');
+  }
+
+  function setImage(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      toast('Choose an image file');
+      return;
+    }
+    const source = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 1920 / Math.max(image.width, image.height));
+      const canvas = el('canvas', { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(source);
+      const saved = update({ wallpaperType: 'image', wallpaperValue: canvas.toDataURL('image/jpeg', 0.82), wallpaperName: file.name });
+      if (saved) toast('Background updated');
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(source);
+      toast('That image could not be opened');
+    };
+    image.src = source;
+  }
+
+  function confirmClick(button, action) {
+    const label = button.textContent;
+    let timer;
+    const reset = () => {
+      clearTimeout(timer);
+      button.textContent = label;
+      delete button.dataset.armed;
+    };
+    button.addEventListener('click', () => {
+      if (button.dataset.armed) {
+        reset();
+        action();
+        return;
       }
+      button.dataset.armed = '1';
+      button.textContent = 'Click again to confirm';
+      timer = setTimeout(reset, 3000);
+    });
+  }
 
-      function setDropdownOpen(open) {
-        if (open && currentSuggestions.length > 0 && urlInput.value.trim().length > 0) {
-          searchDropdown.classList.remove('hidden');
-          omniboxWrapper.classList.remove('rounded-full');
-          omniboxWrapper.classList.add('rounded-t-3xl');
-        } else {
-          searchDropdown.classList.add('hidden');
-          omniboxWrapper.classList.remove('rounded-t-3xl');
-          omniboxWrapper.classList.add('rounded-full');
-          activeSuggestionIndex = -1;
-        }
+  THEMES.forEach((theme) => {
+    const button = el('button', { type: 'button', title: theme.name, ariaLabel: theme.name });
+    button.style.background = theme.accent;
+    button.addEventListener('click', () => update({ themeId: theme.id }));
+    $('themes').append(button);
+  });
+
+  const picker = el('input', { type: 'color', id: 'customColor', ariaLabel: 'Custom accent colour' });
+  const pickColor = () => update({ themeId: 'custom', customAccent: picker.value });
+  picker.addEventListener('input', pickColor);
+  picker.addEventListener('change', pickColor);
+  picker.addEventListener('click', () => {
+    if (state.themeId !== 'custom') pickColor();
+  });
+  $('themes').append(el('label', { id: 'customSwatch', className: 'custom', title: 'Custom colour' }, icon('plus'), picker));
+
+  $('openWalls').addEventListener('click', () => {
+    showWalls(true);
+    loadThumbs();
+    $('backWalls').focus({ preventScroll: true });
+  });
+  $('backWalls').addEventListener('click', () => {
+    showWalls(false);
+    $('openWalls').focus({ preventScroll: true });
+  });
+  drawer.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('wallPanel').classList.contains('open')) {
+      e.preventDefault();
+      $('backWalls').click();
+    }
+  });
+  drawer.addEventListener('close', () => showWalls(false));
+
+  [{ name: 'None', type: 'none', value: '' }, { name: 'Daily', type: 'photo', value: 'daily' }]
+    .concat(PHOTOS.map((p) => ({ name: p.name, type: 'photo', value: p.file })))
+    .forEach((wall) => {
+      const button = el('button', { type: 'button', title: wall.name, ariaLabel: wall.name, textContent: wall.name });
+      button.addEventListener('click', () => {
+        wallKey = null;
+        update({ wallpaperType: wall.type, wallpaperValue: wall.value, wallpaperName: '' });
+      });
+      $('walls').append(button);
+    });
+
+  $('searchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (query.value.trim()) visit(query.value, destination(query.value));
+  });
+  query.addEventListener('input', suggest);
+  query.addEventListener('focus', () => { if (query.value.trim()) suggest(); });
+  query.addEventListener('click', () => { if (list.hidden) suggest(); });
+  query.addEventListener('blur', closeSuggestions);
+  query.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSuggestions();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) {
+        suggest();
+        return;
       }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function highlightMatch(text, query) {
-        const safeText = escapeHtml(text);
-        const trimmed = query.trim();
-        if (!trimmed) return safeText;
-        const escapedQuery = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(`(${escapedQuery})`, 'ig');
-        return safeText.replace(regex, '<strong class="font-semibold">$1</strong>');
-      }
-
-      function renderSuggestions() {
-        searchResultsList.innerHTML = '';
-        const isDark = state.mode === 'dark';
-        const query = urlInput.value.trim();
-
-        if (currentSuggestions.length === 0 || !query) {
-          setDropdownOpen(false);
-          return;
-        }
-
-        currentSuggestions.forEach((item, index) => {
-          const row = document.createElement('button');
-          row.type = 'button';
-          const isSelected = index === activeSuggestionIndex;
-          const hoverClass = isDark ? 'hover:bg-white/10' : 'hover:bg-gray-100';
-          const selectedClass = isSelected ? (isDark ? 'bg-white/15' : 'bg-gray-100') : '';
-
-          row.className = `w-full px-4 py-2.5 flex items-center gap-3 text-left text-sm transition-colors ${hoverClass} ${selectedClass}`;
-
-          let iconHtml = `<svg class="w-4 h-4 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>`;
-          if (item.type === 'url') {
-            iconHtml = `<svg class="w-4 h-4 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/></svg>`;
-          } else if (item.type === 'answer') {
-            iconHtml = `<svg class="w-4 h-4 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
-          }
-
-          const badgeHtml = item.sublabel
-            ? `<span class="ml-auto text-xs opacity-50 truncate max-w-[45%]">${escapeHtml(item.sublabel)}</span>`
-            : '';
-
-          const labelHtml = item.type === 'answer'
-            ? `<span class="truncate font-medium">${escapeHtml(item.label)}</span>`
-            : `<span class="truncate">${highlightMatch(item.label, query)}</span>`;
-
-          row.innerHTML = `
-            ${iconHtml}
-            ${labelHtml}
-            ${badgeHtml}
-          `;
-
-          row.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            window.location.href = item.destination;
-          });
-
-          searchResultsList.appendChild(row);
-        });
-
-        setDropdownOpen(true);
-      }
-
-      function evaluateMathExpression(query) {
-        const cleaned = query.replace(/\s+/g, '');
-        if (!/^[0-9+\-*/().%^]+$/.test(cleaned)) return null;
-        if (!/[+\-*/%^]/.test(cleaned)) return null;
-        if (!/\d/.test(cleaned)) return null;
-
-        try {
-          const jsExpr = cleaned.replace(/\^/g, '**');
-          const result = Function('"use strict"; return (' + jsExpr + ')')();
-          if (typeof result === 'number' && Number.isFinite(result)) {
-            const rounded = Math.round(result * 1e10) / 1e10;
-            return String(rounded);
-          }
-        } catch (err) {
-          return null;
-        }
-        return null;
-      }
-
-      async function fetchLiveSuggestions(query) {
-        if (suggestAbortController) {
-          suggestAbortController.abort();
-        }
-
-        const trimmed = query.trim();
-        if (!trimmed) {
-          currentSuggestions = [];
-          renderSuggestions();
-          return;
-        }
-
-        suggestAbortController = new AbortController();
-        const { signal } = suggestAbortController;
-
-        const base = [];
-        const mathAnswer = evaluateMathExpression(trimmed);
-
-        if (isLikelyUrl(trimmed)) {
-          const fullUrl = normalizeUrl(trimmed);
-          base.push({
-            type: 'url',
-            label: fullUrl,
-            sublabel: 'Go to website',
-            destination: fullUrl
-          });
-        }
-
-        if (mathAnswer !== null) {
-          base.push({
-            type: 'answer',
-            label: `= ${mathAnswer}`,
-            sublabel: 'Calculator',
-            destination: 'https://www.google.com/search?q=' + encodeURIComponent(trimmed)
-          });
-        }
-
-        base.push({
-          type: 'search',
-          label: trimmed,
-          sublabel: 'Search Google',
-          destination: 'https://www.google.com/search?q=' + encodeURIComponent(trimmed)
-        });
-
-        const lowerQuery = trimmed.toLowerCase();
-        state.shortcuts.forEach(s => {
-          if (
-            s.name.toLowerCase().includes(lowerQuery) ||
-            s.url.toLowerCase().includes(lowerQuery)
-          ) {
-            base.push({
-              type: 'url',
-              label: s.name,
-              sublabel: s.url.replace(/^https?:\/\//i, ''),
-              destination: s.url
-            });
-          }
-        });
-
-        currentSuggestions = base;
-        renderSuggestions();
-
-        let phrases = [];
-
-        try {
-          const wikiRes = await fetch(
-            `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(trimmed)}&limit=6&namespace=0&format=json&origin=*`,
-            { signal }
-          );
-          if (wikiRes.ok) {
-            const wikiData = await wikiRes.json();
-            if (Array.isArray(wikiData) && Array.isArray(wikiData[1])) {
-              phrases = wikiData[1];
-            }
-          }
-        } catch (err) {
-          if (err.name === 'AbortError') return;
-        }
-
-        if (phrases.length === 0) {
-          try {
-            const ddgRes = await fetch(
-              `https://api.duckduckgo.com/?q=${encodeURIComponent(trimmed)}&format=json&no_html=1&skip_disambig=1`,
-              { signal }
-            );
-            if (ddgRes.ok) {
-              const ddgData = await ddgRes.json();
-              if (ddgData.Heading && ddgData.AbstractText) {
-                base.splice(1, 0, {
-                  type: 'answer',
-                  label: `${ddgData.Heading} — ${ddgData.AbstractText}`,
-                  sublabel: ddgData.AbstractSource || 'Summary',
-                  destination: 'https://www.google.com/search?q=' + encodeURIComponent(ddgData.Heading)
-                });
-              }
-              if (Array.isArray(ddgData.RelatedTopics)) {
-                ddgData.RelatedTopics.forEach(topic => {
-                  if (topic && topic.Text) {
-                    const title = topic.Text.split(' - ')[0].trim();
-                    if (title) phrases.push(title);
-                  }
-                });
-              }
-            }
-          } catch (err) {
-            if (err.name === 'AbortError') return;
-          }
-        }
-
-        if (urlInput.value.trim() !== trimmed) return;
-
-        const seen = new Set(base.map(item => item.label.toLowerCase()));
-        phrases.forEach(phrase => {
-          const clean = String(phrase).trim();
-          if (clean && !seen.has(clean.toLowerCase())) {
-            seen.add(clean.toLowerCase());
-            base.push({
-              type: 'search',
-              label: clean,
-              sublabel: 'Search Google',
-              destination: 'https://www.google.com/search?q=' + encodeURIComponent(clean)
-            });
-          }
-        });
-
-        currentSuggestions = base.slice(0, 8);
-        renderSuggestions();
-      }
-
-      urlInput.addEventListener('input', () => {
-        const val = urlInput.value;
-        if (val.trim().length > 0) {
-          clearInputBtn.classList.remove('hidden');
-          clearTimeout(suggestDebounceTimer);
-          suggestDebounceTimer = setTimeout(() => {
-            fetchLiveSuggestions(val);
-          }, 120);
-        } else {
-          clearInputBtn.classList.add('hidden');
-          currentSuggestions = [];
-          setDropdownOpen(false);
-        }
-      });
-
-      urlInput.addEventListener('focus', () => {
-        if (urlInput.value.trim().length > 0) {
-          fetchLiveSuggestions(urlInput.value);
-        }
-      });
-
-      urlInput.addEventListener('blur', () => {
-        setTimeout(() => setDropdownOpen(false), 150);
-      });
-
-      urlInput.addEventListener('keydown', (e) => {
-        if (searchDropdown.classList.contains('hidden')) return;
-
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          activeSuggestionIndex = (activeSuggestionIndex + 1) % currentSuggestions.length;
-          renderSuggestions();
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          activeSuggestionIndex = (activeSuggestionIndex - 1 + currentSuggestions.length) % currentSuggestions.length;
-          renderSuggestions();
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          setDropdownOpen(false);
-        } else if (e.key === 'Enter' && activeSuggestionIndex >= 0 && currentSuggestions[activeSuggestionIndex]) {
-          e.preventDefault();
-          window.location.href = currentSuggestions[activeSuggestionIndex].destination;
-        }
-      });
-
-      clearInputBtn.addEventListener('click', () => {
-        urlInput.value = '';
-        clearInputBtn.classList.add('hidden');
-        currentSuggestions = [];
-        setDropdownOpen(false);
-        urlInput.focus();
-      });
-
-      urlForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const dest = resolveOmniboxDestination(urlInput.value);
-        if (dest) {
-          window.location.href = dest;
-        }
-      });
-
-      function getFaviconUrl(url) {
-        try {
-          const hostname = new URL(url).hostname;
-          return `https://icons.duckduckgo.com/ip3/${hostname}.ico`;
-        } catch (err) {
-          return '';
-        }
-      }
-
-      function renderShortcuts() {
-        const section = document.getElementById('shortcutsSection');
-        const grid = document.getElementById('shortcutsGrid');
-        if (!section || !grid) return;
-
-        if (!state.showShortcuts) {
-          section.classList.add('hidden');
-          renderDrawerShortcutsList();
-          return;
-        }
-
-        section.classList.remove('hidden');
-        grid.innerHTML = '';
-
-        const isDark = state.mode === 'dark';
-        const hasWallpaper = Boolean(state.wallpaperValue);
-        const tileHoverClass = hasWallpaper
-          ? 'hover:bg-white/15 text-white'
-          : isDark
-          ? 'hover:bg-white/10 text-gray-200'
-          : 'hover:bg-black/5 text-gray-800';
-        const circleBgClass = hasWallpaper
-          ? 'bg-white/20 backdrop-blur-md text-white'
-          : isDark
-          ? 'bg-[#303134] text-gray-100'
-          : 'bg-[#f1f3f4] text-gray-700';
-
-        state.shortcuts.forEach((item, idx) => {
-          const wrapper = document.createElement('div');
-          wrapper.className = `group relative flex flex-col items-center justify-center w-24 sm:w-28 p-2.5 rounded-xl cursor-pointer transition-colors ${tileHoverClass}`;
-
-          const deleteBtn = document.createElement('button');
-          deleteBtn.type = 'button';
-          deleteBtn.title = 'Remove shortcut';
-          deleteBtn.className = 'opacity-0 group-hover:opacity-100 focus:opacity-100 absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-xs bg-black/50 hover:bg-red-600 text-white transition-all z-10';
-          deleteBtn.innerHTML = '&times;';
-          deleteBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            state.shortcuts.splice(idx, 1);
-            saveState();
-            renderShortcuts();
-            showToast('Shortcut removed');
-          });
-
-          const editBtn = document.createElement('button');
-          editBtn.type = 'button';
-          editBtn.title = 'Edit shortcut';
-          editBtn.className = 'opacity-0 group-hover:opacity-100 focus:opacity-100 absolute top-1 left-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] bg-black/50 hover:bg-blue-600 text-white transition-all z-10';
-          editBtn.innerHTML = '&#9998;';
-          editBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openShortcutModal(idx);
-          });
-
-          const iconCircle = document.createElement('div');
-          iconCircle.className = `w-12 h-12 rounded-full flex items-center justify-center mb-2 shadow-sm overflow-hidden ${circleBgClass}`;
-
-          const faviconUrl = getFaviconUrl(item.url);
-          const initial = (item.name || '?').trim().charAt(0).toUpperCase();
-
-          if (faviconUrl) {
-            const img = document.createElement('img');
-            img.src = faviconUrl;
-            img.alt = item.name;
-            img.className = 'w-6 h-6 object-contain';
-            img.onerror = () => {
-              iconCircle.innerHTML = `<span class="text-base font-semibold">${escapeHtml(initial)}</span>`;
-            };
-            iconCircle.appendChild(img);
-          } else {
-            iconCircle.innerHTML = `<span class="text-base font-semibold">${escapeHtml(initial)}</span>`;
-          }
-
-          const label = document.createElement('span');
-          label.className = 'text-xs font-medium truncate w-full text-center drop-shadow-sm';
-          label.textContent = item.name;
-
-          wrapper.appendChild(deleteBtn);
-          wrapper.appendChild(editBtn);
-          wrapper.appendChild(iconCircle);
-          wrapper.appendChild(label);
-
-          wrapper.addEventListener('click', () => {
-            window.location.href = normalizeUrl(item.url);
-          });
-
-          grid.appendChild(wrapper);
-        });
-
-        if (state.shortcuts.length < 10) {
-          const addTile = document.createElement('button');
-          addTile.type = 'button';
-          addTile.className = `flex flex-col items-center justify-center w-24 sm:w-28 p-2.5 rounded-xl cursor-pointer transition-colors ${tileHoverClass}`;
-          addTile.innerHTML = `
-            <div class="w-12 h-12 rounded-full flex items-center justify-center mb-2 shadow-sm ${circleBgClass}">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-              </svg>
-            </div>
-            <span class="text-xs font-medium truncate w-full text-center">Add shortcut</span>
-          `;
-          addTile.addEventListener('click', () => openShortcutModal(-1));
-          grid.appendChild(addTile);
-        }
-
-        renderDrawerShortcutsList();
-      }
-
-      function renderDrawerShortcutsList() {
-        const list = document.getElementById('drawerShortcutsList');
-        if (!list) return;
-        list.innerHTML = '';
-
-        if (state.shortcuts.length === 0) {
-          list.innerHTML = '<div class="text-xs opacity-60 py-2 text-center">No shortcuts added yet.</div>';
-          return;
-        }
-
-        const isDark = state.mode === 'dark';
-        state.shortcuts.forEach((item, idx) => {
-          const row = document.createElement('div');
-          row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs ${isDark ? 'bg-white/5' : 'bg-gray-100'}`;
-          row.innerHTML = `
-            <div class="truncate pr-2">
-              <div class="font-medium truncate">${escapeHtml(item.name)}</div>
-              <div class="text-[11px] opacity-60 truncate">${escapeHtml(item.url)}</div>
-            </div>
-            <div class="flex items-center gap-1 flex-shrink-0">
-              <button type="button" class="edit-sc-btn px-2 py-1 rounded hover:bg-blue-500/20 text-blue-500 font-medium">Edit</button>
-              <button type="button" class="del-sc-btn px-2 py-1 rounded hover:bg-red-500/20 text-red-500 font-medium">Delete</button>
-            </div>
-          `;
-          row.querySelector('.edit-sc-btn').addEventListener('click', () => openShortcutModal(idx));
-          row.querySelector('.del-sc-btn').addEventListener('click', () => {
-            state.shortcuts.splice(idx, 1);
-            saveState();
-            renderShortcuts();
-            showToast('Shortcut deleted');
-          });
-          list.appendChild(row);
-        });
-      }
-
-      const shortcutModal = document.getElementById('shortcutModal');
-      const shortcutForm = document.getElementById('shortcutForm');
-      const shortcutEditIndex = document.getElementById('shortcutEditIndex');
-      const shortcutNameInput = document.getElementById('shortcutNameInput');
-      const shortcutUrlInput = document.getElementById('shortcutUrlInput');
-      const shortcutModalTitle = document.getElementById('shortcutModalTitle');
-      const deleteShortcutModalBtn = document.getElementById('deleteShortcutModalBtn');
-
-      function openShortcutModal(index) {
-        shortcutEditIndex.value = String(index);
-        if (index >= 0 && state.shortcuts[index]) {
-          shortcutModalTitle.textContent = 'Edit shortcut';
-          shortcutNameInput.value = state.shortcuts[index].name;
-          shortcutUrlInput.value = state.shortcuts[index].url;
-          deleteShortcutModalBtn.classList.remove('hidden');
-        } else {
-          shortcutModalTitle.textContent = 'Add shortcut';
-          shortcutNameInput.value = '';
-          shortcutUrlInput.value = '';
-          deleteShortcutModalBtn.classList.add('hidden');
-        }
-        shortcutModal.classList.remove('hidden');
-        shortcutModal.classList.add('flex');
-        setTimeout(() => shortcutNameInput.focus(), 50);
-      }
-
-      function closeShortcutModal() {
-        shortcutModal.classList.add('hidden');
-        shortcutModal.classList.remove('flex');
-      }
-
-      document.getElementById('cancelShortcutBtn').addEventListener('click', closeShortcutModal);
-      shortcutModal.addEventListener('click', (e) => {
-        if (e.target === shortcutModal) closeShortcutModal();
-      });
-
-      deleteShortcutModalBtn.addEventListener('click', () => {
-        const idx = parseInt(shortcutEditIndex.value, 10);
-        if (idx >= 0 && idx < state.shortcuts.length) {
-          state.shortcuts.splice(idx, 1);
-          saveState();
-          renderShortcuts();
-          showToast('Shortcut removed');
-        }
-        closeShortcutModal();
-      });
-
-      shortcutForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const name = shortcutNameInput.value.trim();
-        const rawUrl = shortcutUrlInput.value.trim();
-        if (!name || !rawUrl) return;
-
-        const url = normalizeUrl(rawUrl);
-        const idx = parseInt(shortcutEditIndex.value, 10);
-        if (idx >= 0 && idx < state.shortcuts.length) {
-          state.shortcuts[idx] = { name, url };
-          showToast('Shortcut updated');
-        } else {
-          state.shortcuts.push({ name, url });
-          showToast('Shortcut added');
-        }
-        saveState();
-        renderShortcuts();
-        closeShortcutModal();
-      });
-
-      function applyTheme() {
-        const body = document.getElementById('appBody');
-        const bgOverlay = document.getElementById('bgOverlay');
-        const clockContainer = document.getElementById('clockContainer');
-        const openCustomizeBtn = document.getElementById('openCustomizeBtn');
-        const customizeDrawer = document.getElementById('customizeDrawer');
-        const shortcutModalCard = document.getElementById('shortcutModalCard');
-
-        const theme = COLOR_THEMES.find(t => t.id === state.themeId) || COLOR_THEMES[0];
-        const isDark = state.mode === 'dark';
-        const baseBg = isDark ? theme.darkBg : theme.lightBg;
-
-        body.style.backgroundColor = baseBg;
-
-        if (state.wallpaperType === 'image' && state.wallpaperValue) {
-          body.style.backgroundImage = `url("${state.wallpaperValue}")`;
-          bgOverlay.classList.remove('opacity-0');
-          bgOverlay.classList.add('opacity-100');
-        } else if (state.wallpaperType === 'preset' && state.wallpaperValue) {
-          body.style.backgroundImage = state.wallpaperValue;
-          bgOverlay.classList.remove('opacity-100');
-          bgOverlay.classList.add('opacity-0');
-        } else {
-          body.style.backgroundImage = 'none';
-          bgOverlay.classList.remove('opacity-100');
-          bgOverlay.classList.add('opacity-0');
-        }
-
-        const hasWallpaper = Boolean(state.wallpaperValue);
-        if (hasWallpaper) {
-          clockContainer.style.color = '#ffffff';
-          clockContainer.style.textShadow = '0 2px 12px rgba(0,0,0,0.45)';
-        } else {
-          clockContainer.style.color = isDark ? '#e8eaed' : '#202124';
-          clockContainer.style.textShadow = 'none';
-        }
-
-        if (isDark) {
-          omniboxWrapper.classList.remove('bg-white', 'text-gray-800', 'shadow-omnibox');
-          omniboxWrapper.classList.add('bg-[#303134]', 'text-gray-100', 'shadow-omnibox-dark');
-          urlInput.classList.remove('placeholder-gray-500');
-          urlInput.classList.add('placeholder-gray-400');
-
-          searchDropdown.classList.remove('bg-white', 'text-gray-800', 'border-gray-100');
-          searchDropdown.classList.add('bg-[#303134]', 'text-gray-100', 'border-gray-700');
-
-          openCustomizeBtn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium shadow-pill transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] bg-[#303134] text-blue-300 border border-white/10';
-
-          customizeDrawer.classList.remove('bg-white', 'text-gray-800', 'border-gray-200');
-          customizeDrawer.classList.add('bg-[#202124]', 'text-gray-100', 'border-gray-700');
-
-          shortcutModalCard.classList.remove('bg-white', 'text-gray-800');
-          shortcutModalCard.classList.add('bg-[#292a2d]', 'text-gray-100');
-        } else {
-          omniboxWrapper.classList.remove('bg-[#303134]', 'text-gray-100', 'shadow-omnibox-dark');
-          omniboxWrapper.classList.add('bg-white', 'text-gray-800', 'shadow-omnibox');
-          urlInput.classList.remove('placeholder-gray-400');
-          urlInput.classList.add('placeholder-gray-500');
-
-          searchDropdown.classList.remove('bg-[#303134]', 'text-gray-100', 'border-gray-700');
-          searchDropdown.classList.add('bg-white', 'text-gray-800', 'border-gray-100');
-
-          openCustomizeBtn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium shadow-pill transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-white/95 text-blue-600 border border-gray-200/80';
-
-          customizeDrawer.classList.remove('bg-[#202124]', 'text-gray-100', 'border-gray-700');
-          customizeDrawer.classList.add('bg-white', 'text-gray-800', 'border-gray-200');
-
-          shortcutModalCard.classList.remove('bg-[#292a2d]', 'text-gray-100');
-          shortcutModalCard.classList.add('bg-white', 'text-gray-800');
-        }
-
-        document.querySelectorAll('.mode-btn').forEach(btn => {
-          const active = btn.dataset.mode === state.mode;
-          if (active) {
-            btn.className = isDark
-              ? 'mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all bg-[#303134] shadow-sm text-white'
-              : 'mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all bg-white shadow-sm text-gray-900';
-          } else {
-            btn.className = isDark
-              ? 'mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all text-gray-400 hover:text-white'
-              : 'mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all text-gray-600 hover:text-gray-900';
-          }
-        });
-
-        const modeToggleContainer = document.getElementById('modeToggleContainer');
-        if (modeToggleContainer) {
-          modeToggleContainer.className = isDark
-            ? 'grid grid-cols-2 gap-2 p-1 rounded-xl bg-white/10'
-            : 'grid grid-cols-2 gap-2 p-1 rounded-xl bg-gray-100';
-        }
-
-        const clearUploadedBgBtn = document.getElementById('clearUploadedBgBtn');
-        const bgDropzoneLabel = document.getElementById('bgDropzoneLabel');
-        if (state.wallpaperType === 'image' && state.wallpaperValue) {
-          clearUploadedBgBtn.classList.remove('hidden');
-          bgDropzoneLabel.textContent = state.wallpaperName || 'Custom wallpaper active';
-        } else {
-          clearUploadedBgBtn.classList.add('hidden');
-          bgDropzoneLabel.textContent = 'Click to upload or drag & drop image';
-        }
-
-        document.getElementById('showDateToggle').checked = Boolean(state.showDate);
-        document.getElementById('showSecondsToggle').checked = Boolean(state.showSeconds);
-        document.getElementById('showShortcutsToggle').checked = Boolean(state.showShortcuts);
-
-        updateClock();
-        renderShortcuts();
-      }
-
-      function buildDrawerPresets() {
-        const swatchContainer = document.getElementById('colorSwatches');
-        swatchContainer.innerHTML = '';
-        COLOR_THEMES.forEach(theme => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.title = theme.name;
-          const isSelected = state.themeId === theme.id;
-          btn.className = `w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${isSelected ? 'ring-2 ring-offset-2 ring-blue-500' : 'border border-black/10'}`;
-          btn.style.backgroundColor = theme.swatch;
-          btn.addEventListener('click', () => {
-            state.themeId = theme.id;
-            saveState();
-            applyTheme();
-            buildDrawerPresets();
-          });
-          swatchContainer.appendChild(btn);
-        });
-
-        const wpContainer = document.getElementById('wallpaperPresets');
-        wpContainer.innerHTML = '';
-        WALLPAPER_PRESETS.forEach(preset => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          const isSelected = state.wallpaperType === 'preset' && state.wallpaperValue === preset.value;
-          btn.className = `h-12 rounded-xl text-[11px] font-medium flex items-end justify-center p-1.5 transition-all overflow-hidden border ${isSelected ? 'ring-2 ring-blue-500 border-blue-500' : 'border-gray-300/60 hover:scale-[1.03]'}`;
-          if (preset.value) {
-            btn.style.backgroundImage = preset.value;
-            btn.style.color = '#ffffff';
-            btn.style.textShadow = '0 1px 3px rgba(0,0,0,0.6)';
-          } else {
-            btn.style.backgroundColor = state.mode === 'dark' ? '#303134' : '#f1f3f4';
-          }
-          btn.textContent = preset.label;
-          btn.addEventListener('click', () => {
-            state.wallpaperType = 'preset';
-            state.wallpaperValue = preset.value;
-            state.wallpaperName = '';
-            saveState();
-            applyTheme();
-            buildDrawerPresets();
-          });
-          wpContainer.appendChild(btn);
-        });
-      }
-
-      const customizeDrawer = document.getElementById('customizeDrawer');
-      const drawerBackdrop = document.getElementById('drawerBackdrop');
-
-      function openDrawer() {
-        buildDrawerPresets();
-        renderDrawerShortcutsList();
-        drawerBackdrop.classList.remove('hidden');
-        customizeDrawer.style.transform = 'translateX(0)';
-        requestAnimationFrame(() => {
-          drawerBackdrop.classList.remove('opacity-0');
-          drawerBackdrop.classList.add('opacity-100');
-          customizeDrawer.classList.remove('translate-x-full');
-        });
-      }
-
-      function closeDrawer() {
-        drawerBackdrop.classList.remove('opacity-100');
-        drawerBackdrop.classList.add('opacity-0');
-        customizeDrawer.style.transform = 'translateX(100%)';
-        customizeDrawer.classList.add('translate-x-full');
-        setTimeout(() => {
-          drawerBackdrop.classList.add('hidden');
-        }, 300);
-      }
-
-      document.getElementById('openCustomizeBtn').addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        openDrawer();
-      });
-      document.getElementById('closeCustomizeBtn').addEventListener('click', closeDrawer);
-      document.getElementById('doneCustomizeBtn').addEventListener('click', closeDrawer);
-      drawerBackdrop.addEventListener('click', closeDrawer);
-
-      document.querySelectorAll('.mode-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.mode = btn.dataset.mode;
-          saveState();
-          applyTheme();
-          buildDrawerPresets();
-        });
-      });
-
-      document.getElementById('showDateToggle').addEventListener('change', (e) => {
-        state.showDate = e.target.checked;
-        saveState();
-        updateClock();
-      });
-
-      document.getElementById('showSecondsToggle').addEventListener('change', (e) => {
-        state.showSeconds = e.target.checked;
-        saveState();
-        updateClock();
-      });
-
-      document.getElementById('showShortcutsToggle').addEventListener('change', (e) => {
-        state.showShortcuts = e.target.checked;
-        saveState();
-        renderShortcuts();
-      });
-
-      document.getElementById('drawerAddShortcutBtn').addEventListener('click', () => {
-        openShortcutModal(-1);
-      });
-
-      document.getElementById('resetShortcutsBtn').addEventListener('click', () => {
-        state.shortcuts = [...DEFAULT_SHORTCUTS];
-        saveState();
-        renderShortcuts();
-        showToast('Shortcuts reset to defaults');
-      });
-
-      document.getElementById('resetAllBtn').addEventListener('click', () => {
-        state = { ...DEFAULT_STATE, shortcuts: [...DEFAULT_SHORTCUTS] };
-        saveState();
-        applyTheme();
-        buildDrawerPresets();
-        showToast('All settings reset');
-      });
-
-      const customBgFile = document.getElementById('customBgFile');
-      const bgDropzone = document.getElementById('bgDropzone');
-
-      function handleImageUpload(file) {
-        if (!file || !file.type.startsWith('image/')) {
-          showToast('Please select a valid image file');
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxDim = 1600;
-            let width = img.width;
-            let height = img.height;
-            if (width > maxDim || height > maxDim) {
-              if (width > height) {
-                height = Math.round((height * maxDim) / width);
-                width = maxDim;
-              } else {
-                width = Math.round((width * maxDim) / height);
-                height = maxDim;
-              }
-            }
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
-
-            state.wallpaperType = 'image';
-            state.wallpaperValue = compressedDataUrl;
-            state.wallpaperName = file.name;
-            if (saveState()) {
-              applyTheme();
-              buildDrawerPresets();
-              showToast('Wallpaper updated');
-            } else {
-              showToast('Image too large to store');
-            }
-          };
-          img.src = event.target.result;
-        };
-        reader.readAsDataURL(file);
-      }
-
-      bgDropzone.addEventListener('click', () => customBgFile.click());
-      bgDropzone.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          customBgFile.click();
-        }
-      });
-      bgDropzone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        bgDropzone.classList.add('border-blue-500', 'bg-blue-500/10');
-      });
-      bgDropzone.addEventListener('dragleave', () => {
-        bgDropzone.classList.remove('border-blue-500', 'bg-blue-500/10');
-      });
-      bgDropzone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        bgDropzone.classList.remove('border-blue-500', 'bg-blue-500/10');
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-          handleImageUpload(e.dataTransfer.files[0]);
-        }
-      });
-      customBgFile.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) {
-          handleImageUpload(e.target.files[0]);
-          customBgFile.value = '';
-        }
-      });
-
-      document.getElementById('clearUploadedBgBtn').addEventListener('click', () => {
-        state.wallpaperType = 'preset';
-        state.wallpaperValue = '';
-        state.wallpaperName = '';
-        saveState();
-        applyTheme();
-        buildDrawerPresets();
-        showToast('Uploaded wallpaper removed');
-      });
-
-      updateClock();
-      setInterval(updateClock, 1000);
-      applyTheme();
-      buildDrawerPresets();
-    }());
-  </script>
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      selected = selected < 0 && step < 0 ? items.length - 1 : (selected + step + items.length) % items.length;
+      highlight();
+    } else if (e.key === 'Delete' && e.shiftKey && !list.hidden && items[selected]?.saved) {
+      e.preventDefault();
+      forget(items[selected]);
+    } else if (e.key === 'Tab' && !list.hidden && items[selected] && items[selected].type !== 'math') {
+      e.preventDefault();
+      query.value = items[selected].label;
+      suggest();
+    } else if (e.key === 'Enter' && !list.hidden && items[selected]) {
+      e.preventDefault();
+      visit(items[selected].type === 'math' ? '' : items[selected].label, items[selected].href);
+    }
+  });
+  $('clearQuery').addEventListener('click', () => {
+    query.value = '';
+    suggest();
+    query.focus();
+  });
+
+  $('openDrawer').addEventListener('click', () => {
+    showWalls(false);
+    drawer.showModal();
+  });
+  $('closeDrawer').addEventListener('click', () => drawer.close());
+  $('done').addEventListener('click', () => drawer.close());
+
+  [drawer, editor].forEach((dialog) => {
+    let pressedOutside = false;
+    const outside = (e) => {
+      const box = dialog.getBoundingClientRect();
+      return e.target === dialog && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
+    };
+    dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+    dialog.addEventListener('click', (e) => { if (pressedOutside && outside(e)) dialog.close(); });
+  });
+
+  $('modes').addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (button) update({ mode: button.dataset.mode });
+  });
+  document.querySelectorAll('[data-setting]').forEach((box) => {
+    box.addEventListener('change', () => update({ [box.dataset.setting]: box.checked }));
+  });
+
+  $('addShortcut').addEventListener('click', () => openEditor(-1));
+  $('cancelEdit').addEventListener('click', () => editor.close());
+  $('deleteShortcut').addEventListener('click', () => {
+    editor.close();
+    removeShortcut(editing);
+  });
+  $('editorForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const url = toUrl($('urlInput').value);
+    if (!url) {
+      $('urlError').hidden = false;
+      $('urlInput').focus();
+      return;
+    }
+    const name = $('nameInput').value.trim() || new URL(url).hostname.replace(/^www\./, '') || url;
+    const shortcuts = [...state.shortcuts];
+    if (editing >= 0) shortcuts[editing] = { name, url };
+    else if (shortcuts.length < MAX_SHORTCUTS) shortcuts.push({ name, url });
+    editor.close();
+    if (update({ shortcuts })) toast('Shortcut saved');
+  });
+
+  confirmClick($('removeAll'), () => update({ shortcuts: [] }));
+  confirmClick($('clearHistory'), () => {
+    saveHistory([]);
+    toast('Search history cleared');
+  });
+  confirmClick($('resetAll'), () => {
+    saveHistory([]);
+    if (update({ ...DEFAULTS, shortcuts: [] })) toast('Settings reset');
+  });
+
+  $('dropzone').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', (e) => {
+    if (e.target.files[0]) setImage(e.target.files[0]);
+    e.target.value = '';
+  });
+  $('removeImage').addEventListener('click', () => update({ wallpaperType: 'photo', wallpaperValue: 'daily', wallpaperName: '' }));
+
+  ['dragover', 'drop'].forEach((type) => {
+    window.addEventListener(type, (e) => {
+      if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+    });
+  });
+  $('dropzone').addEventListener('dragover', () => $('dropzone').classList.add('over'));
+  $('dropzone').addEventListener('dragleave', () => $('dropzone').classList.remove('over'));
+  $('dropzone').addEventListener('drop', (e) => {
+    e.preventDefault();
+    $('dropzone').classList.remove('over');
+    if (e.dataTransfer.files[0]) setImage(e.dataTransfer.files[0]);
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key !== STORAGE_KEY) return;
+    state = load();
+    if (editor.open) editor.close();
+    render();
+  });
+  darkQuery.addEventListener('change', render);
+
+  render();
+  let today = dayNumber();
+  setInterval(() => {
+    tick();
+    if (today !== dayNumber()) {
+      today = dayNumber();
+      applyWallpaper();
+    }
+  }, 1000);
+})();
+</script>
 </body>
 </html>
