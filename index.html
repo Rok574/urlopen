@@ -29,15 +29,20 @@
 
   <div id="bgOverlay" class="fixed inset-0 pointer-events-none transition-opacity duration-300 opacity-0 bg-black/30 z-0"></div>
 
-  <header class="relative z-10 w-full flex items-center justify-between px-4 sm:px-6 py-3.5 text-xs sm:text-sm font-medium">
-    <div class="flex items-center gap-2 opacity-75">
-      <span class="w-2 h-2 rounded-full bg-current"></span>
-      <span class="tracking-wide font-semibold text-xs uppercase">IWA</span>
-    </div>
-    <div id="headerDateBadge" class="text-xs opacity-75 hidden sm:block"></div>
+  <header class="relative z-30 w-full flex items-center justify-end px-4 sm:px-6 py-3.5 text-xs sm:text-sm font-medium">
+    <button 
+      id="openCustomizeBtn" 
+      type="button"
+      class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium shadow-pill transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+    >
+      <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/>
+      </svg>
+      <span class="pointer-events-none">Customize IWA</span>
+    </button>
   </header>
 
-  <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 w-full max-w-3xl mx-auto -mt-10 sm:-mt-14">
+  <main class="relative z-20 flex-1 flex flex-col items-center justify-center px-4 w-full max-w-3xl mx-auto -mt-10 sm:-mt-14">
     
     <div id="clockContainer" class="mb-7 sm:mb-8 text-center transition-all duration-300">
       <div id="liveClock" class="text-5xl sm:text-7xl font-semibold tracking-tight tabular-nums leading-none">
@@ -47,7 +52,7 @@
     </div>
 
     <form id="urlForm" class="w-full max-w-[584px] relative group">
-      <div id="omniboxWrapper" class="flex items-center w-full h-11 sm:h-12 px-4 rounded-full transition-all duration-200 shadow-omnibox hover:shadow-lg focus-within:shadow-lg bg-white text-gray-800">
+      <div id="omniboxWrapper" class="flex items-center w-full h-11 sm:h-12 px-4 rounded-full transition-all duration-150 shadow-omnibox hover:shadow-lg focus-within:shadow-lg bg-white text-gray-800 relative z-30">
         <span id="omniboxLeadingIcon" class="text-gray-400 mr-3 flex-shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
@@ -87,6 +92,10 @@
           </svg>
         </button>
       </div>
+
+      <div id="searchDropdown" class="hidden absolute left-0 right-0 top-full -mt-1 pt-2 pb-2 rounded-b-3xl shadow-xl z-20 overflow-hidden bg-white text-gray-800 border-t border-gray-100">
+        <div id="searchResultsList" class="flex flex-col"></div>
+      </div>
     </form>
 
     <section id="shortcutsSection" class="mt-7 sm:mt-9 w-full max-w-[576px]">
@@ -96,22 +105,7 @@
 
   </main>
 
-  <footer class="relative z-10 w-full px-4 sm:px-6 py-4 flex items-center justify-between">
-    <div id="themeCredit" class="text-xs opacity-75 hidden sm:block">
-      IWA New Tab
-    </div>
-
-    <button 
-      id="openCustomizeBtn" 
-      type="button"
-      class="ml-auto flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-medium shadow-pill transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
-    >
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/>
-      </svg>
-      <span>Customize IWA</span>
-    </button>
-  </footer>
+  <footer class="relative z-10 w-full px-4 sm:px-6 py-4"></footer>
 
   <div id="drawerBackdrop" class="fixed inset-0 bg-black/30 backdrop-blur-[1px] z-40 hidden transition-opacity duration-300 opacity-0"></div>
 
@@ -296,12 +290,7 @@
     (function () {
       'use strict';
 
-      const DEFAULT_SHORTCUTS = [
-        { name: 'YouTube', url: 'https://www.youtube.com' },
-        { name: 'Spotify', url: 'https://open.spotify.com' },
-        { name: 'Weather', url: 'https://weather.com' },
-        { name: 'DuckDuckGo', url: 'https://duckduckgo.com' }
-      ];
+      const DEFAULT_SHORTCUTS = [];
 
       const COLOR_THEMES = [
         { id: 'classic', name: 'Classic', lightBg: '#ffffff', darkBg: '#202124', accent: '#1a73e8', swatch: '#e8eaed' },
@@ -401,11 +390,6 @@
           day: 'numeric'
         });
 
-        const headerDateBadge = document.getElementById('headerDateBadge');
-        if (headerDateBadge) {
-          headerDateBadge.textContent = dateStr;
-        }
-
         const clockSubtitle = document.getElementById('clockSubtitle');
         if (clockSubtitle) {
           if (state.showDate) {
@@ -443,135 +427,426 @@
           return 'https://' + trimmed;
         }
 
-        return 'https://duckduckgo.com/?q=' + encodeURIComponent(trimmed);
+        return 'https://www.google.com/search?q=' + encodeURIComponent(trimmed);
       }
 
       const urlForm = document.getElementById('urlForm');
       const urlInput = document.getElementById('urlInput');
       const clearInputBtn = document.getElementById('clearInputBtn');
+      const omniboxWrapper = document.getElementById('omniboxWrapper');
+      const searchDropdown = document.getElementById('searchDropdown');
+      const searchResultsList = document.getElementById('searchResultsList');
+
+      let currentSuggestions = [];
+      let activeSuggestionIndex = -1;
+      let suggestDebounceTimer = null;
+      let suggestAbortController = null;
+
+      function isLikelyUrl(input) {
+        const trimmed = input.trim();
+        if (!trimmed) return false;
+        const hasSpaces = /\s/.test(trimmed);
+        const hasProtocol = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed);
+        const looksLikeLocalhost = /^localhost(:\d+)?(\/.*)?$/i.test(trimmed);
+        const looksLikeIp = /^(\d{1,3}\.){3}\d{1,3}(:\d+)?(\/.*)?$/.test(trimmed);
+        const looksLikeDomain = !hasSpaces && /^[^\s.]+\.[a-zA-Z]{2,}(:\d+)?(\/.*)?$/.test(trimmed);
+        return hasProtocol || looksLikeLocalhost || looksLikeIp || looksLikeDomain;
+      }
+
+      function setDropdownOpen(open) {
+        if (open && currentSuggestions.length > 0 && urlInput.value.trim().length > 0) {
+          searchDropdown.classList.remove('hidden');
+          omniboxWrapper.classList.remove('rounded-full');
+          omniboxWrapper.classList.add('rounded-t-3xl');
+        } else {
+          searchDropdown.classList.add('hidden');
+          omniboxWrapper.classList.remove('rounded-t-3xl');
+          omniboxWrapper.classList.add('rounded-full');
+          activeSuggestionIndex = -1;
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function highlightMatch(text, query) {
+        const safeText = escapeHtml(text);
+        const trimmed = query.trim();
+        if (!trimmed) return safeText;
+        const escapedQuery = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${escapedQuery})`, 'ig');
+        return safeText.replace(regex, '<strong class="font-semibold">$1</strong>');
+      }
+
+      function renderSuggestions() {
+        searchResultsList.innerHTML = '';
+        const isDark = state.mode === 'dark';
+        const query = urlInput.value.trim();
+
+        if (currentSuggestions.length === 0 || !query) {
+          setDropdownOpen(false);
+          return;
+        }
+
+        currentSuggestions.forEach((item, index) => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          const isSelected = index === activeSuggestionIndex;
+          const hoverClass = isDark ? 'hover:bg-white/10' : 'hover:bg-gray-100';
+          const selectedClass = isSelected ? (isDark ? 'bg-white/15' : 'bg-gray-100') : '';
+
+          row.className = `w-full px-4 py-2.5 flex items-center gap-3 text-left text-sm transition-colors ${hoverClass} ${selectedClass}`;
+
+          let iconHtml = `<svg class="w-4 h-4 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>`;
+          if (item.type === 'url') {
+            iconHtml = `<svg class="w-4 h-4 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/></svg>`;
+          } else if (item.type === 'answer') {
+            iconHtml = `<svg class="w-4 h-4 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+          }
+
+          const badgeHtml = item.sublabel
+            ? `<span class="ml-auto text-xs opacity-50 truncate max-w-[45%]">${escapeHtml(item.sublabel)}</span>`
+            : '';
+
+          const labelHtml = item.type === 'answer'
+            ? `<span class="truncate font-medium">${escapeHtml(item.label)}</span>`
+            : `<span class="truncate">${highlightMatch(item.label, query)}</span>`;
+
+          row.innerHTML = `
+            ${iconHtml}
+            ${labelHtml}
+            ${badgeHtml}
+          `;
+
+          row.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            window.location.href = item.destination;
+          });
+
+          searchResultsList.appendChild(row);
+        });
+
+        setDropdownOpen(true);
+      }
+
+      function evaluateMathExpression(query) {
+        const cleaned = query.replace(/\s+/g, '');
+        if (!/^[0-9+\-*/().%^]+$/.test(cleaned)) return null;
+        if (!/[+\-*/%^]/.test(cleaned)) return null;
+        if (!/\d/.test(cleaned)) return null;
+
+        try {
+          const jsExpr = cleaned.replace(/\^/g, '**');
+          const result = Function('"use strict"; return (' + jsExpr + ')')();
+          if (typeof result === 'number' && Number.isFinite(result)) {
+            const rounded = Math.round(result * 1e10) / 1e10;
+            return String(rounded);
+          }
+        } catch (err) {
+          return null;
+        }
+        return null;
+      }
+
+      async function fetchLiveSuggestions(query) {
+        if (suggestAbortController) {
+          suggestAbortController.abort();
+        }
+
+        const trimmed = query.trim();
+        if (!trimmed) {
+          currentSuggestions = [];
+          renderSuggestions();
+          return;
+        }
+
+        suggestAbortController = new AbortController();
+        const { signal } = suggestAbortController;
+
+        const base = [];
+        const mathAnswer = evaluateMathExpression(trimmed);
+
+        if (isLikelyUrl(trimmed)) {
+          const fullUrl = normalizeUrl(trimmed);
+          base.push({
+            type: 'url',
+            label: fullUrl,
+            sublabel: 'Go to website',
+            destination: fullUrl
+          });
+        }
+
+        if (mathAnswer !== null) {
+          base.push({
+            type: 'answer',
+            label: `= ${mathAnswer}`,
+            sublabel: 'Calculator',
+            destination: 'https://www.google.com/search?q=' + encodeURIComponent(trimmed)
+          });
+        }
+
+        base.push({
+          type: 'search',
+          label: trimmed,
+          sublabel: 'Search Google',
+          destination: 'https://www.google.com/search?q=' + encodeURIComponent(trimmed)
+        });
+
+        const lowerQuery = trimmed.toLowerCase();
+        state.shortcuts.forEach(s => {
+          if (
+            s.name.toLowerCase().includes(lowerQuery) ||
+            s.url.toLowerCase().includes(lowerQuery)
+          ) {
+            base.push({
+              type: 'url',
+              label: s.name,
+              sublabel: s.url.replace(/^https?:\/\//i, ''),
+              destination: s.url
+            });
+          }
+        });
+
+        currentSuggestions = base;
+        renderSuggestions();
+
+        let phrases = [];
+
+        try {
+          const wikiRes = await fetch(
+            `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(trimmed)}&limit=6&namespace=0&format=json&origin=*`,
+            { signal }
+          );
+          if (wikiRes.ok) {
+            const wikiData = await wikiRes.json();
+            if (Array.isArray(wikiData) && Array.isArray(wikiData[1])) {
+              phrases = wikiData[1];
+            }
+          }
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+
+        if (phrases.length === 0) {
+          try {
+            const ddgRes = await fetch(
+              `https://api.duckduckgo.com/?q=${encodeURIComponent(trimmed)}&format=json&no_html=1&skip_disambig=1`,
+              { signal }
+            );
+            if (ddgRes.ok) {
+              const ddgData = await ddgRes.json();
+              if (ddgData.Heading && ddgData.AbstractText) {
+                base.splice(1, 0, {
+                  type: 'answer',
+                  label: `${ddgData.Heading} — ${ddgData.AbstractText}`,
+                  sublabel: ddgData.AbstractSource || 'Summary',
+                  destination: 'https://www.google.com/search?q=' + encodeURIComponent(ddgData.Heading)
+                });
+              }
+              if (Array.isArray(ddgData.RelatedTopics)) {
+                ddgData.RelatedTopics.forEach(topic => {
+                  if (topic && topic.Text) {
+                    const title = topic.Text.split(' - ')[0].trim();
+                    if (title) phrases.push(title);
+                  }
+                });
+              }
+            }
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
+        }
+
+        if (urlInput.value.trim() !== trimmed) return;
+
+        const seen = new Set(base.map(item => item.label.toLowerCase()));
+        phrases.forEach(phrase => {
+          const clean = String(phrase).trim();
+          if (clean && !seen.has(clean.toLowerCase())) {
+            seen.add(clean.toLowerCase());
+            base.push({
+              type: 'search',
+              label: clean,
+              sublabel: 'Search Google',
+              destination: 'https://www.google.com/search?q=' + encodeURIComponent(clean)
+            });
+          }
+        });
+
+        currentSuggestions = base.slice(0, 8);
+        renderSuggestions();
+      }
 
       urlInput.addEventListener('input', () => {
-        if (urlInput.value.length > 0) {
+        const val = urlInput.value;
+        if (val.trim().length > 0) {
           clearInputBtn.classList.remove('hidden');
+          clearTimeout(suggestDebounceTimer);
+          suggestDebounceTimer = setTimeout(() => {
+            fetchLiveSuggestions(val);
+          }, 120);
         } else {
           clearInputBtn.classList.add('hidden');
+          currentSuggestions = [];
+          setDropdownOpen(false);
+        }
+      });
+
+      urlInput.addEventListener('focus', () => {
+        if (urlInput.value.trim().length > 0) {
+          fetchLiveSuggestions(urlInput.value);
+        }
+      });
+
+      urlInput.addEventListener('blur', () => {
+        setTimeout(() => setDropdownOpen(false), 150);
+      });
+
+      urlInput.addEventListener('keydown', (e) => {
+        if (searchDropdown.classList.contains('hidden')) return;
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeSuggestionIndex = (activeSuggestionIndex + 1) % currentSuggestions.length;
+          renderSuggestions();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeSuggestionIndex = (activeSuggestionIndex - 1 + currentSuggestions.length) % currentSuggestions.length;
+          renderSuggestions();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          setDropdownOpen(false);
+        } else if (e.key === 'Enter' && activeSuggestionIndex >= 0 && currentSuggestions[activeSuggestionIndex]) {
+          e.preventDefault();
+          window.location.href = currentSuggestions[activeSuggestionIndex].destination;
         }
       });
 
       clearInputBtn.addEventListener('click', () => {
         urlInput.value = '';
         clearInputBtn.classList.add('hidden');
+        currentSuggestions = [];
+        setDropdownOpen(false);
         urlInput.focus();
       });
 
       urlForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const targetUrl = resolveOmniboxDestination(urlInput.value);
-        if (targetUrl) {
-          window.location.href = targetUrl;
+        const dest = resolveOmniboxDestination(urlInput.value);
+        if (dest) {
+          window.location.href = dest;
         }
       });
 
-      function getFaviconUrl(siteUrl) {
+      function getFaviconUrl(url) {
         try {
-          const parsed = new URL(siteUrl);
-          return `${parsed.origin}/favicon.ico`;
-        } catch {
+          const hostname = new URL(url).hostname;
+          return `https://icons.duckduckgo.com/ip3/${hostname}.ico`;
+        } catch (err) {
           return '';
         }
-      }
-
-      function deleteShortcut(index) {
-        if (index < 0 || index >= state.shortcuts.length) return;
-        state.shortcuts.splice(index, 1);
-        saveState();
-        renderShortcuts();
-        showToast('Shortcut removed');
       }
 
       function renderShortcuts() {
         const section = document.getElementById('shortcutsSection');
         const grid = document.getElementById('shortcutsGrid');
-        const drawerList = document.getElementById('drawerShortcutsList');
+        if (!section || !grid) return;
 
         if (!state.showShortcuts) {
           section.classList.add('hidden');
-        } else {
-          section.classList.remove('hidden');
+          renderDrawerShortcutsList();
+          return;
         }
+
+        section.classList.remove('hidden');
+        grid.innerHTML = '';
 
         const isDark = state.mode === 'dark';
         const hasWallpaper = Boolean(state.wallpaperValue);
-        const tileHoverBg = isDark || hasWallpaper ? 'hover:bg-white/15' : 'hover:bg-black/5';
-        const circleBg = isDark || hasWallpaper ? 'bg-white/15 text-white' : 'bg-gray-100 text-gray-800';
+        const tileHoverClass = hasWallpaper
+          ? 'hover:bg-white/15 text-white'
+          : isDark
+          ? 'hover:bg-white/10 text-gray-200'
+          : 'hover:bg-black/5 text-gray-800';
+        const circleBgClass = hasWallpaper
+          ? 'bg-white/20 backdrop-blur-md text-white'
+          : isDark
+          ? 'bg-[#303134] text-gray-100'
+          : 'bg-[#f1f3f4] text-gray-700';
 
-        grid.innerHTML = '';
         state.shortcuts.forEach((item, idx) => {
-          const tile = document.createElement('div');
-          tile.className = `group relative flex flex-col items-center w-24 sm:w-28 p-2.5 rounded-xl cursor-pointer transition-colors ${tileHoverBg}`;
+          const wrapper = document.createElement('div');
+          wrapper.className = `group relative flex flex-col items-center justify-center w-24 sm:w-28 p-2.5 rounded-xl cursor-pointer transition-colors ${tileHoverClass}`;
 
-          const actions = document.createElement('div');
-          actions.className = 'absolute top-1.5 right-1.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10';
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.title = 'Remove shortcut';
+          deleteBtn.className = 'opacity-0 group-hover:opacity-100 focus:opacity-100 absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-xs bg-black/50 hover:bg-red-600 text-white transition-all z-10';
+          deleteBtn.innerHTML = '&times;';
+          deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.shortcuts.splice(idx, 1);
+            saveState();
+            renderShortcuts();
+            showToast('Shortcut removed');
+          });
 
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
           editBtn.title = 'Edit shortcut';
-          editBtn.className = 'w-5 h-5 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center text-[10px]';
-          editBtn.innerHTML = '✎';
+          editBtn.className = 'opacity-0 group-hover:opacity-100 focus:opacity-100 absolute top-1 left-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] bg-black/50 hover:bg-blue-600 text-white transition-all z-10';
+          editBtn.innerHTML = '&#9998;';
           editBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             openShortcutModal(idx);
           });
 
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.title = 'Delete shortcut';
-          delBtn.className = 'w-5 h-5 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center text-xs leading-none';
-          delBtn.innerHTML = '&times;';
-          delBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            deleteShortcut(idx);
-          });
-
-          actions.appendChild(editBtn);
-          actions.appendChild(delBtn);
-
           const iconCircle = document.createElement('div');
-          iconCircle.className = `w-12 h-12 rounded-full flex items-center justify-center mb-2.5 shadow-sm overflow-hidden ${circleBg}`;
+          iconCircle.className = `w-12 h-12 rounded-full flex items-center justify-center mb-2 shadow-sm overflow-hidden ${circleBgClass}`;
 
-          const img = document.createElement('img');
-          img.src = getFaviconUrl(item.url);
-          img.alt = item.name;
-          img.className = 'w-6 h-6 object-contain';
-          img.onerror = function () {
-            this.remove();
-            const fallback = document.createElement('span');
-            fallback.className = 'text-base font-semibold uppercase';
-            fallback.textContent = (item.name || '?').charAt(0);
-            iconCircle.appendChild(fallback);
-          };
-          iconCircle.appendChild(img);
+          const faviconUrl = getFaviconUrl(item.url);
+          const initial = (item.name || '?').trim().charAt(0).toUpperCase();
+
+          if (faviconUrl) {
+            const img = document.createElement('img');
+            img.src = faviconUrl;
+            img.alt = item.name;
+            img.className = 'w-6 h-6 object-contain';
+            img.onerror = () => {
+              iconCircle.innerHTML = `<span class="text-base font-semibold">${escapeHtml(initial)}</span>`;
+            };
+            iconCircle.appendChild(img);
+          } else {
+            iconCircle.innerHTML = `<span class="text-base font-semibold">${escapeHtml(initial)}</span>`;
+          }
 
           const label = document.createElement('span');
-          label.className = 'text-xs font-medium truncate w-full text-center';
+          label.className = 'text-xs font-medium truncate w-full text-center drop-shadow-sm';
           label.textContent = item.name;
 
-          tile.appendChild(actions);
-          tile.appendChild(iconCircle);
-          tile.appendChild(label);
+          wrapper.appendChild(deleteBtn);
+          wrapper.appendChild(editBtn);
+          wrapper.appendChild(iconCircle);
+          wrapper.appendChild(label);
 
-          tile.addEventListener('click', () => {
+          wrapper.addEventListener('click', () => {
             window.location.href = normalizeUrl(item.url);
           });
 
-          grid.appendChild(tile);
+          grid.appendChild(wrapper);
         });
 
         if (state.shortcuts.length < 10) {
-          const addTile = document.createElement('div');
-          addTile.className = `flex flex-col items-center w-24 sm:w-28 p-2.5 rounded-xl cursor-pointer transition-colors ${tileHoverBg}`;
+          const addTile = document.createElement('button');
+          addTile.type = 'button';
+          addTile.className = `flex flex-col items-center justify-center w-24 sm:w-28 p-2.5 rounded-xl cursor-pointer transition-colors ${tileHoverClass}`;
           addTile.innerHTML = `
-            <div class="w-12 h-12 rounded-full flex items-center justify-center mb-2.5 shadow-sm ${circleBg}">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center mb-2 shadow-sm ${circleBgClass}">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
               </svg>
@@ -582,363 +857,54 @@
           grid.appendChild(addTile);
         }
 
-        if (drawerList) {
-          drawerList.innerHTML = '';
-          if (state.shortcuts.length === 0) {
-            drawerList.innerHTML = '<p class="text-xs opacity-60 py-1">No shortcuts added yet.</p>';
-          } else {
-            state.shortcuts.forEach((item, idx) => {
-              const row = document.createElement('div');
-              row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`;
-              row.innerHTML = `
-                <span class="truncate font-medium pr-2">${item.name}</span>
-                <div class="flex items-center gap-1 flex-shrink-0">
-                  <button type="button" class="edit-row-btn px-1.5 py-0.5 rounded hover:bg-blue-500/20 text-blue-500 font-medium">Edit</button>
-                  <button type="button" class="del-row-btn px-1.5 py-0.5 rounded hover:bg-red-500/20 text-red-500 font-medium">Delete</button>
-                </div>
-              `;
-              row.querySelector('.edit-row-btn').addEventListener('click', () => {
-                closeDrawer();
-                openShortcutModal(idx);
-              });
-              row.querySelector('.del-row-btn').addEventListener('click', () => {
-                deleteShortcut(idx);
-              });
-              drawerList.appendChild(row);
-            });
-          }
-        }
+        renderDrawerShortcutsList();
       }
 
-      function applyTheme() {
-        const appBody = document.getElementById('appBody');
-        const bgOverlay = document.getElementById('bgOverlay');
-        const omniboxWrapper = document.getElementById('omniboxWrapper');
-        const openCustomizeBtn = document.getElementById('openCustomizeBtn');
-        const customizeDrawer = document.getElementById('customizeDrawer');
-        const shortcutModalCard = document.getElementById('shortcutModalCard');
-        const goBtn = document.getElementById('goBtn');
+      function renderDrawerShortcutsList() {
+        const list = document.getElementById('drawerShortcutsList');
+        if (!list) return;
+        list.innerHTML = '';
 
-        const theme = COLOR_THEMES.find(t => t.id === state.themeId) || COLOR_THEMES[0];
-        const isDark = state.mode === 'dark';
-        const hasWallpaper = Boolean(state.wallpaperValue);
-
-        if (hasWallpaper) {
-          if (state.wallpaperType === 'upload' || state.wallpaperType === 'url') {
-            appBody.style.backgroundImage = `url("${state.wallpaperValue}")`;
-            appBody.style.backgroundColor = isDark ? theme.darkBg : theme.lightBg;
-            bgOverlay.classList.remove('opacity-0');
-            bgOverlay.classList.add('opacity-100');
-          } else {
-            appBody.style.backgroundImage = state.wallpaperValue;
-            bgOverlay.classList.remove('opacity-100');
-            bgOverlay.classList.add('opacity-0');
-          }
-        } else {
-          appBody.style.backgroundImage = 'none';
-          appBody.style.backgroundColor = isDark ? theme.darkBg : theme.lightBg;
-          bgOverlay.classList.remove('opacity-100');
-          bgOverlay.classList.add('opacity-0');
-        }
-
-        if (isDark || hasWallpaper) {
-          appBody.classList.remove('text-gray-900');
-          appBody.classList.add('text-white');
-        } else {
-          appBody.classList.remove('text-white');
-          appBody.classList.add('text-gray-900');
-        }
-
-        if (isDark) {
-          omniboxWrapper.classList.remove('bg-white', 'text-gray-800', 'shadow-omnibox');
-          omniboxWrapper.classList.add('bg-[#303134]', 'text-gray-100', 'shadow-omnibox-dark');
-        } else {
-          omniboxWrapper.classList.remove('bg-[#303134]', 'text-gray-100', 'shadow-omnibox-dark');
-          omniboxWrapper.classList.add('bg-white', 'text-gray-800', 'shadow-omnibox');
-        }
-
-        goBtn.style.color = theme.accent;
-
-        if (isDark) {
-          openCustomizeBtn.className = 'ml-auto flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-medium shadow-pill transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] bg-[#303134] text-blue-300 border border-gray-700';
-        } else {
-          openCustomizeBtn.className = 'ml-auto flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-medium shadow-pill transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] bg-white text-blue-600 border border-gray-200/80';
-        }
-
-        if (isDark) {
-          customizeDrawer.classList.remove('bg-white', 'text-gray-800', 'border-gray-200');
-          customizeDrawer.classList.add('bg-[#202124]', 'text-gray-100', 'border-gray-700');
-          shortcutModalCard.classList.remove('bg-white', 'text-gray-800');
-          shortcutModalCard.classList.add('bg-[#292a2d]', 'text-gray-100');
-        } else {
-          customizeDrawer.classList.remove('bg-[#202124]', 'text-gray-100', 'border-gray-700');
-          customizeDrawer.classList.add('bg-white', 'text-gray-800', 'border-gray-200');
-          shortcutModalCard.classList.remove('bg-[#292a2d]', 'text-gray-100');
-          shortcutModalCard.classList.add('bg-white', 'text-gray-800');
-        }
-
-        document.querySelectorAll('.mode-btn').forEach(btn => {
-          const active = btn.dataset.mode === state.mode;
-          if (active) {
-            btn.classList.add('bg-white', 'shadow-sm', 'text-gray-900');
-            btn.classList.remove('text-gray-600');
-          } else {
-            btn.classList.remove('bg-white', 'shadow-sm', 'text-gray-900');
-            btn.classList.add('text-gray-600');
-          }
-        });
-
-        document.querySelectorAll('[data-theme-id]').forEach(el => {
-          el.classList.toggle('ring-2', el.dataset.themeId === state.themeId);
-          el.classList.toggle('ring-blue-500', el.dataset.themeId === state.themeId);
-          el.classList.toggle('ring-offset-2', el.dataset.themeId === state.themeId);
-        });
-
-        document.querySelectorAll('[data-wallpaper-id]').forEach(el => {
-          const isSelected = state.wallpaperType === 'preset' && el.dataset.wallpaperId === state.wallpaperValue;
-          el.classList.toggle('ring-2', isSelected);
-          el.classList.toggle('ring-blue-500', isSelected);
-        });
-
-        document.getElementById('showDateToggle').checked = state.showDate;
-        document.getElementById('showSecondsToggle').checked = state.showSeconds;
-        document.getElementById('showShortcutsToggle').checked = state.showShortcuts;
-
-        const clearUploadedBgBtn = document.getElementById('clearUploadedBgBtn');
-        const bgDropzoneLabel = document.getElementById('bgDropzoneLabel');
-        if (state.wallpaperType === 'upload' && state.wallpaperValue) {
-          clearUploadedBgBtn.classList.remove('hidden');
-          bgDropzoneLabel.textContent = state.wallpaperName ? `Uploaded: ${state.wallpaperName}` : 'Custom image active (click to replace)';
-        } else {
-          clearUploadedBgBtn.classList.add('hidden');
-          bgDropzoneLabel.textContent = 'Click to upload or drag & drop image';
-        }
-
-        updateClock();
-        renderShortcuts();
-      }
-
-      function buildDrawerPresets() {
-        const swatchesContainer = document.getElementById('colorSwatches');
-        swatchesContainer.innerHTML = '';
-        COLOR_THEMES.forEach(theme => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.dataset.themeId = theme.id;
-          btn.title = theme.name;
-          btn.className = 'w-9 h-9 rounded-full border border-gray-300/80 transition-transform hover:scale-110 focus:outline-none';
-          btn.style.backgroundColor = theme.swatch;
-          btn.addEventListener('click', () => {
-            state.themeId = theme.id;
-            saveState();
-            applyTheme();
-          });
-          swatchesContainer.appendChild(btn);
-        });
-
-        const wallpapersContainer = document.getElementById('wallpaperPresets');
-        wallpapersContainer.innerHTML = '';
-        WALLPAPER_PRESETS.forEach(wp => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.dataset.wallpaperId = wp.value;
-          btn.title = wp.label;
-          btn.className = 'h-12 rounded-xl border border-gray-300/70 text-[10px] font-medium flex items-end justify-center pb-1 overflow-hidden transition-transform hover:scale-105 focus:outline-none';
-          if (wp.value) {
-            btn.style.backgroundImage = wp.value;
-            btn.classList.add('text-white');
-          } else {
-            btn.classList.add('bg-gray-100', 'text-gray-700');
-          }
-          btn.textContent = wp.label;
-          btn.addEventListener('click', () => {
-            state.wallpaperType = 'preset';
-            state.wallpaperValue = wp.value;
-            state.wallpaperName = '';
-            saveState();
-            applyTheme();
-          });
-          wallpapersContainer.appendChild(btn);
-        });
-      }
-
-      const customizeDrawer = document.getElementById('customizeDrawer');
-      const drawerBackdrop = document.getElementById('drawerBackdrop');
-
-      function openDrawer() {
-        drawerBackdrop.classList.remove('hidden');
-        requestAnimationFrame(() => {
-          drawerBackdrop.classList.remove('opacity-0');
-          drawerBackdrop.classList.add('opacity-100');
-          customizeDrawer.classList.remove('translate-x-full');
-        });
-      }
-
-      function closeDrawer() {
-        drawerBackdrop.classList.remove('opacity-100');
-        drawerBackdrop.classList.add('opacity-0');
-        customizeDrawer.classList.add('translate-x-full');
-        setTimeout(() => {
-          drawerBackdrop.classList.add('hidden');
-        }, 300);
-      }
-
-      document.getElementById('openCustomizeBtn').addEventListener('click', openDrawer);
-      document.getElementById('closeCustomizeBtn').addEventListener('click', closeDrawer);
-      document.getElementById('doneCustomizeBtn').addEventListener('click', closeDrawer);
-      drawerBackdrop.addEventListener('click', closeDrawer);
-
-      document.querySelectorAll('.mode-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.mode = btn.dataset.mode;
-          saveState();
-          applyTheme();
-        });
-      });
-
-      const customBgFile = document.getElementById('customBgFile');
-      const bgDropzone = document.getElementById('bgDropzone');
-      const clearUploadedBgBtn = document.getElementById('clearUploadedBgBtn');
-
-      function compressAndApplyImage(file) {
-        if (!file || !file.type.startsWith('image/')) {
-          showToast('Please select a valid image file');
+        if (state.shortcuts.length === 0) {
+          list.innerHTML = '<div class="text-xs opacity-60 py-2 text-center">No shortcuts added yet.</div>';
           return;
         }
 
-        const reader = new FileReader();
-        reader.onload = function (event) {
-          const img = new Image();
-          img.onload = function () {
-            const MAX_DIM = 1920;
-            let width = img.width;
-            let height = img.height;
-            if (width > MAX_DIM || height > MAX_DIM) {
-              if (width > height) {
-                height = Math.round((height * MAX_DIM) / width);
-                width = MAX_DIM;
-              } else {
-                width = Math.round((width * MAX_DIM) / height);
-                height = MAX_DIM;
-              }
-            }
-
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-
-            let dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-
-            state.wallpaperType = 'upload';
-            state.wallpaperValue = dataUrl;
-            state.wallpaperName = file.name;
-
-            if (!saveState()) {
-              const fallbackScale = 0.65;
-              canvas.width = Math.round(width * fallbackScale);
-              canvas.height = Math.round(height * fallbackScale);
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              dataUrl = canvas.toDataURL('image/jpeg', 0.68);
-              state.wallpaperValue = dataUrl;
-              saveState();
-            }
-
-            applyTheme();
-            showToast('Wallpaper uploaded!');
-          };
-          img.onerror = function () {
-            showToast('Could not read image file');
-          };
-          img.src = event.target.result;
-        };
-        reader.readAsDataURL(file);
+        const isDark = state.mode === 'dark';
+        state.shortcuts.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs ${isDark ? 'bg-white/5' : 'bg-gray-100'}`;
+          row.innerHTML = `
+            <div class="truncate pr-2">
+              <div class="font-medium truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] opacity-60 truncate">${escapeHtml(item.url)}</div>
+            </div>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button type="button" class="edit-sc-btn px-2 py-1 rounded hover:bg-blue-500/20 text-blue-500 font-medium">Edit</button>
+              <button type="button" class="del-sc-btn px-2 py-1 rounded hover:bg-red-500/20 text-red-500 font-medium">Delete</button>
+            </div>
+          `;
+          row.querySelector('.edit-sc-btn').addEventListener('click', () => openShortcutModal(idx));
+          row.querySelector('.del-sc-btn').addEventListener('click', () => {
+            state.shortcuts.splice(idx, 1);
+            saveState();
+            renderShortcuts();
+            showToast('Shortcut deleted');
+          });
+          list.appendChild(row);
+        });
       }
-
-      bgDropzone.addEventListener('click', () => customBgFile.click());
-      bgDropzone.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          customBgFile.click();
-        }
-      });
-
-      customBgFile.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) {
-          compressAndApplyImage(e.target.files[0]);
-          customBgFile.value = '';
-        }
-      });
-
-      bgDropzone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        bgDropzone.classList.add('border-blue-500', 'bg-blue-500/10');
-      });
-
-      bgDropzone.addEventListener('dragleave', () => {
-        bgDropzone.classList.remove('border-blue-500', 'bg-blue-500/10');
-      });
-
-      bgDropzone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        bgDropzone.classList.remove('border-blue-500', 'bg-blue-500/10');
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-          compressAndApplyImage(e.dataTransfer.files[0]);
-        }
-      });
-
-      clearUploadedBgBtn.addEventListener('click', () => {
-        state.wallpaperType = 'preset';
-        state.wallpaperValue = '';
-        state.wallpaperName = '';
-        saveState();
-        applyTheme();
-        showToast('Uploaded wallpaper removed');
-      });
-
-      document.getElementById('showDateToggle').addEventListener('change', (e) => {
-        state.showDate = e.target.checked;
-        saveState();
-        updateClock();
-      });
-
-      document.getElementById('showSecondsToggle').addEventListener('change', (e) => {
-        state.showSeconds = e.target.checked;
-        saveState();
-        updateClock();
-      });
-
-      document.getElementById('showShortcutsToggle').addEventListener('change', (e) => {
-        state.showShortcuts = e.target.checked;
-        saveState();
-        renderShortcuts();
-      });
-
-      document.getElementById('resetShortcutsBtn').addEventListener('click', () => {
-        state.shortcuts = [...DEFAULT_SHORTCUTS];
-        saveState();
-        renderShortcuts();
-        showToast('Shortcuts reset to defaults');
-      });
-
-      document.getElementById('resetAllBtn').addEventListener('click', () => {
-        state = { ...DEFAULT_STATE, shortcuts: [...DEFAULT_SHORTCUTS] };
-        saveState();
-        applyTheme();
-        showToast('All settings reset');
-      });
 
       const shortcutModal = document.getElementById('shortcutModal');
       const shortcutForm = document.getElementById('shortcutForm');
-      const shortcutModalTitle = document.getElementById('shortcutModalTitle');
       const shortcutEditIndex = document.getElementById('shortcutEditIndex');
       const shortcutNameInput = document.getElementById('shortcutNameInput');
       const shortcutUrlInput = document.getElementById('shortcutUrlInput');
+      const shortcutModalTitle = document.getElementById('shortcutModalTitle');
       const deleteShortcutModalBtn = document.getElementById('deleteShortcutModalBtn');
 
-      function openShortcutModal(index = -1) {
-        shortcutEditIndex.value = index;
+      function openShortcutModal(index) {
+        shortcutEditIndex.value = String(index);
         if (index >= 0 && state.shortcuts[index]) {
           shortcutModalTitle.textContent = 'Edit shortcut';
           shortcutNameInput.value = state.shortcuts[index].name;
@@ -960,50 +926,367 @@
         shortcutModal.classList.remove('flex');
       }
 
-      deleteShortcutModalBtn.addEventListener('click', () => {
-        const idx = parseInt(shortcutEditIndex.value, 10);
-        if (idx >= 0) {
-          deleteShortcut(idx);
-          closeShortcutModal();
-        }
-      });
-
-      document.getElementById('drawerAddShortcutBtn').addEventListener('click', () => {
-        closeDrawer();
-        openShortcutModal(-1);
-      });
-
       document.getElementById('cancelShortcutBtn').addEventListener('click', closeShortcutModal);
-
       shortcutModal.addEventListener('click', (e) => {
         if (e.target === shortcutModal) closeShortcutModal();
+      });
+
+      deleteShortcutModalBtn.addEventListener('click', () => {
+        const idx = parseInt(shortcutEditIndex.value, 10);
+        if (idx >= 0 && idx < state.shortcuts.length) {
+          state.shortcuts.splice(idx, 1);
+          saveState();
+          renderShortcuts();
+          showToast('Shortcut removed');
+        }
+        closeShortcutModal();
       });
 
       shortcutForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const name = shortcutNameInput.value.trim();
-        const url = normalizeUrl(shortcutUrlInput.value);
+        const rawUrl = shortcutUrlInput.value.trim();
+        if (!name || !rawUrl) return;
+
+        const url = normalizeUrl(rawUrl);
         const idx = parseInt(shortcutEditIndex.value, 10);
-
-        if (!name || !url) return;
-
-        if (idx >= 0) {
+        if (idx >= 0 && idx < state.shortcuts.length) {
           state.shortcuts[idx] = { name, url };
           showToast('Shortcut updated');
         } else {
           state.shortcuts.push({ name, url });
           showToast('Shortcut added');
         }
-
         saveState();
         renderShortcuts();
         closeShortcutModal();
       });
 
-      buildDrawerPresets();
-      applyTheme();
+      function applyTheme() {
+        const body = document.getElementById('appBody');
+        const bgOverlay = document.getElementById('bgOverlay');
+        const clockContainer = document.getElementById('clockContainer');
+        const openCustomizeBtn = document.getElementById('openCustomizeBtn');
+        const customizeDrawer = document.getElementById('customizeDrawer');
+        const shortcutModalCard = document.getElementById('shortcutModalCard');
+
+        const theme = COLOR_THEMES.find(t => t.id === state.themeId) || COLOR_THEMES[0];
+        const isDark = state.mode === 'dark';
+        const baseBg = isDark ? theme.darkBg : theme.lightBg;
+
+        body.style.backgroundColor = baseBg;
+
+        if (state.wallpaperType === 'image' && state.wallpaperValue) {
+          body.style.backgroundImage = `url("${state.wallpaperValue}")`;
+          bgOverlay.classList.remove('opacity-0');
+          bgOverlay.classList.add('opacity-100');
+        } else if (state.wallpaperType === 'preset' && state.wallpaperValue) {
+          body.style.backgroundImage = state.wallpaperValue;
+          bgOverlay.classList.remove('opacity-100');
+          bgOverlay.classList.add('opacity-0');
+        } else {
+          body.style.backgroundImage = 'none';
+          bgOverlay.classList.remove('opacity-100');
+          bgOverlay.classList.add('opacity-0');
+        }
+
+        const hasWallpaper = Boolean(state.wallpaperValue);
+        if (hasWallpaper) {
+          clockContainer.style.color = '#ffffff';
+          clockContainer.style.textShadow = '0 2px 12px rgba(0,0,0,0.45)';
+        } else {
+          clockContainer.style.color = isDark ? '#e8eaed' : '#202124';
+          clockContainer.style.textShadow = 'none';
+        }
+
+        if (isDark) {
+          omniboxWrapper.classList.remove('bg-white', 'text-gray-800', 'shadow-omnibox');
+          omniboxWrapper.classList.add('bg-[#303134]', 'text-gray-100', 'shadow-omnibox-dark');
+          urlInput.classList.remove('placeholder-gray-500');
+          urlInput.classList.add('placeholder-gray-400');
+
+          searchDropdown.classList.remove('bg-white', 'text-gray-800', 'border-gray-100');
+          searchDropdown.classList.add('bg-[#303134]', 'text-gray-100', 'border-gray-700');
+
+          openCustomizeBtn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium shadow-pill transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] bg-[#303134] text-blue-300 border border-white/10';
+
+          customizeDrawer.classList.remove('bg-white', 'text-gray-800', 'border-gray-200');
+          customizeDrawer.classList.add('bg-[#202124]', 'text-gray-100', 'border-gray-700');
+
+          shortcutModalCard.classList.remove('bg-white', 'text-gray-800');
+          shortcutModalCard.classList.add('bg-[#292a2d]', 'text-gray-100');
+        } else {
+          omniboxWrapper.classList.remove('bg-[#303134]', 'text-gray-100', 'shadow-omnibox-dark');
+          omniboxWrapper.classList.add('bg-white', 'text-gray-800', 'shadow-omnibox');
+          urlInput.classList.remove('placeholder-gray-400');
+          urlInput.classList.add('placeholder-gray-500');
+
+          searchDropdown.classList.remove('bg-[#303134]', 'text-gray-100', 'border-gray-700');
+          searchDropdown.classList.add('bg-white', 'text-gray-800', 'border-gray-100');
+
+          openCustomizeBtn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium shadow-pill transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-white/95 text-blue-600 border border-gray-200/80';
+
+          customizeDrawer.classList.remove('bg-[#202124]', 'text-gray-100', 'border-gray-700');
+          customizeDrawer.classList.add('bg-white', 'text-gray-800', 'border-gray-200');
+
+          shortcutModalCard.classList.remove('bg-[#292a2d]', 'text-gray-100');
+          shortcutModalCard.classList.add('bg-white', 'text-gray-800');
+        }
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          const active = btn.dataset.mode === state.mode;
+          if (active) {
+            btn.className = isDark
+              ? 'mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all bg-[#303134] shadow-sm text-white'
+              : 'mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all bg-white shadow-sm text-gray-900';
+          } else {
+            btn.className = isDark
+              ? 'mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all text-gray-400 hover:text-white'
+              : 'mode-btn py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all text-gray-600 hover:text-gray-900';
+          }
+        });
+
+        const modeToggleContainer = document.getElementById('modeToggleContainer');
+        if (modeToggleContainer) {
+          modeToggleContainer.className = isDark
+            ? 'grid grid-cols-2 gap-2 p-1 rounded-xl bg-white/10'
+            : 'grid grid-cols-2 gap-2 p-1 rounded-xl bg-gray-100';
+        }
+
+        const clearUploadedBgBtn = document.getElementById('clearUploadedBgBtn');
+        const bgDropzoneLabel = document.getElementById('bgDropzoneLabel');
+        if (state.wallpaperType === 'image' && state.wallpaperValue) {
+          clearUploadedBgBtn.classList.remove('hidden');
+          bgDropzoneLabel.textContent = state.wallpaperName || 'Custom wallpaper active';
+        } else {
+          clearUploadedBgBtn.classList.add('hidden');
+          bgDropzoneLabel.textContent = 'Click to upload or drag & drop image';
+        }
+
+        document.getElementById('showDateToggle').checked = Boolean(state.showDate);
+        document.getElementById('showSecondsToggle').checked = Boolean(state.showSeconds);
+        document.getElementById('showShortcutsToggle').checked = Boolean(state.showShortcuts);
+
+        updateClock();
+        renderShortcuts();
+      }
+
+      function buildDrawerPresets() {
+        const swatchContainer = document.getElementById('colorSwatches');
+        swatchContainer.innerHTML = '';
+        COLOR_THEMES.forEach(theme => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = theme.name;
+          const isSelected = state.themeId === theme.id;
+          btn.className = `w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${isSelected ? 'ring-2 ring-offset-2 ring-blue-500' : 'border border-black/10'}`;
+          btn.style.backgroundColor = theme.swatch;
+          btn.addEventListener('click', () => {
+            state.themeId = theme.id;
+            saveState();
+            applyTheme();
+            buildDrawerPresets();
+          });
+          swatchContainer.appendChild(btn);
+        });
+
+        const wpContainer = document.getElementById('wallpaperPresets');
+        wpContainer.innerHTML = '';
+        WALLPAPER_PRESETS.forEach(preset => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = state.wallpaperType === 'preset' && state.wallpaperValue === preset.value;
+          btn.className = `h-12 rounded-xl text-[11px] font-medium flex items-end justify-center p-1.5 transition-all overflow-hidden border ${isSelected ? 'ring-2 ring-blue-500 border-blue-500' : 'border-gray-300/60 hover:scale-[1.03]'}`;
+          if (preset.value) {
+            btn.style.backgroundImage = preset.value;
+            btn.style.color = '#ffffff';
+            btn.style.textShadow = '0 1px 3px rgba(0,0,0,0.6)';
+          } else {
+            btn.style.backgroundColor = state.mode === 'dark' ? '#303134' : '#f1f3f4';
+          }
+          btn.textContent = preset.label;
+          btn.addEventListener('click', () => {
+            state.wallpaperType = 'preset';
+            state.wallpaperValue = preset.value;
+            state.wallpaperName = '';
+            saveState();
+            applyTheme();
+            buildDrawerPresets();
+          });
+          wpContainer.appendChild(btn);
+        });
+      }
+
+      const customizeDrawer = document.getElementById('customizeDrawer');
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+
+      function openDrawer() {
+        buildDrawerPresets();
+        renderDrawerShortcutsList();
+        drawerBackdrop.classList.remove('hidden');
+        customizeDrawer.style.transform = 'translateX(0)';
+        requestAnimationFrame(() => {
+          drawerBackdrop.classList.remove('opacity-0');
+          drawerBackdrop.classList.add('opacity-100');
+          customizeDrawer.classList.remove('translate-x-full');
+        });
+      }
+
+      function closeDrawer() {
+        drawerBackdrop.classList.remove('opacity-100');
+        drawerBackdrop.classList.add('opacity-0');
+        customizeDrawer.style.transform = 'translateX(100%)';
+        customizeDrawer.classList.add('translate-x-full');
+        setTimeout(() => {
+          drawerBackdrop.classList.add('hidden');
+        }, 300);
+      }
+
+      document.getElementById('openCustomizeBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openDrawer();
+      });
+      document.getElementById('closeCustomizeBtn').addEventListener('click', closeDrawer);
+      document.getElementById('doneCustomizeBtn').addEventListener('click', closeDrawer);
+      drawerBackdrop.addEventListener('click', closeDrawer);
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          saveState();
+          applyTheme();
+          buildDrawerPresets();
+        });
+      });
+
+      document.getElementById('showDateToggle').addEventListener('change', (e) => {
+        state.showDate = e.target.checked;
+        saveState();
+        updateClock();
+      });
+
+      document.getElementById('showSecondsToggle').addEventListener('change', (e) => {
+        state.showSeconds = e.target.checked;
+        saveState();
+        updateClock();
+      });
+
+      document.getElementById('showShortcutsToggle').addEventListener('change', (e) => {
+        state.showShortcuts = e.target.checked;
+        saveState();
+        renderShortcuts();
+      });
+
+      document.getElementById('drawerAddShortcutBtn').addEventListener('click', () => {
+        openShortcutModal(-1);
+      });
+
+      document.getElementById('resetShortcutsBtn').addEventListener('click', () => {
+        state.shortcuts = [...DEFAULT_SHORTCUTS];
+        saveState();
+        renderShortcuts();
+        showToast('Shortcuts reset to defaults');
+      });
+
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        state = { ...DEFAULT_STATE, shortcuts: [...DEFAULT_SHORTCUTS] };
+        saveState();
+        applyTheme();
+        buildDrawerPresets();
+        showToast('All settings reset');
+      });
+
+      const customBgFile = document.getElementById('customBgFile');
+      const bgDropzone = document.getElementById('bgDropzone');
+
+      function handleImageUpload(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxDim = 1600;
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+            state.wallpaperType = 'image';
+            state.wallpaperValue = compressedDataUrl;
+            state.wallpaperName = file.name;
+            if (saveState()) {
+              applyTheme();
+              buildDrawerPresets();
+              showToast('Wallpaper updated');
+            } else {
+              showToast('Image too large to store');
+            }
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      bgDropzone.addEventListener('click', () => customBgFile.click());
+      bgDropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          customBgFile.click();
+        }
+      });
+      bgDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        bgDropzone.classList.add('border-blue-500', 'bg-blue-500/10');
+      });
+      bgDropzone.addEventListener('dragleave', () => {
+        bgDropzone.classList.remove('border-blue-500', 'bg-blue-500/10');
+      });
+      bgDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        bgDropzone.classList.remove('border-blue-500', 'bg-blue-500/10');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleImageUpload(e.dataTransfer.files[0]);
+        }
+      });
+      customBgFile.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleImageUpload(e.target.files[0]);
+          customBgFile.value = '';
+        }
+      });
+
+      document.getElementById('clearUploadedBgBtn').addEventListener('click', () => {
+        state.wallpaperType = 'preset';
+        state.wallpaperValue = '';
+        state.wallpaperName = '';
+        saveState();
+        applyTheme();
+        buildDrawerPresets();
+        showToast('Uploaded wallpaper removed');
+      });
+
+      updateClock();
       setInterval(updateClock, 1000);
-    })();
+      applyTheme();
+      buildDrawerPresets();
+    }());
   </script>
 </body>
 </html>
