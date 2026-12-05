@@ -32,31 +32,35 @@
 [hidden] { display: none !important; }
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--bg) center / cover no-repeat fixed;
   color: var(--text);
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 header { position: absolute; top: 0; right: 0; z-index: 2; display: flex; justify-content: flex-end; padding: 12px 16px; }
-.text-btn { padding: 7px 12px; border-radius: 8px; color: var(--muted); }
+.text-btn { padding: 7px 14px; border-radius: 999px; color: var(--muted); font-size: 13px; font-weight: 500; }
 .text-btn:hover { background: var(--soft); color: var(--text); }
 
 main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 616px; margin: 0 auto; padding: 56px 16px; text-align: center; }
-#clock { font-size: clamp(48px, 10vw, 68px); font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-#date { margin-top: 4px; color: var(--muted); font-size: 15px; }
+#greeting { margin-bottom: 4px; color: var(--muted); font-size: 16px; font-weight: 500; }
+#clock { font-size: clamp(48px, 10vw, 68px); font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+#clock .period { font-size: .56em; font-weight: 500; letter-spacing: .02em; margin-left: .16em; opacity: .88; }
+#date { margin-top: 4px; color: var(--muted); font-size: 15px; font-weight: 400; }
 
 #searchForm { position: relative; margin-top: 28px; text-align: left; }
 .omnibox {
   display: flex; align-items: center; gap: 12px;
-  height: 48px; padding: 0 8px 0 16px;
+  height: 48px; padding: 0 8px 0 18px;
   background: var(--surface); color: var(--text);
-  border: 1px solid var(--line); border-radius: 12px;
+  border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
 }
 .omnibox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .omnibox > svg { color: var(--muted); }
@@ -70,7 +74,7 @@ main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: c
   position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0;
   list-style: none; padding: 6px;
   background: var(--surface); color: var(--text);
-  border: 1px solid var(--line); border-radius: 12px;
+  border: 1px solid var(--line); border-radius: 16px;
   box-shadow: 0 8px 24px rgba(0,0,0,.14);
 }
 #suggestions li { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
@@ -91,37 +95,49 @@ main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: c
 }
 .tile > a:hover, .tile > button:not(.edit):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .tile .label { flex: none; width: 100%; text-align: center; }
-.badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--soft); color: var(--text); font-size: 17px; font-weight: 600; }
+.badge { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--soft); color: var(--text); font-size: 18px; font-weight: 600; }
 .badge img { width: 22px; height: 22px; }
-.tile .edit { display: grid; place-items: center; padding: 0; position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; opacity: 0; background: var(--surface); color: var(--text); }
-.tile:hover .edit, .tile .edit:focus-visible { opacity: 1; }
+.tile .edit {
+  display: grid; place-items: center; padding: 0;
+  position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%;
+  opacity: 0; pointer-events: none;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.15);
+  transition: opacity .15s ease;
+}
+.tile:hover .edit, .tile .edit:focus-visible { opacity: 1; pointer-events: auto; }
 .tile .edit svg { width: 14px; height: 14px; }
-@media (hover: none) { .tile .edit { opacity: 1; } }
 
-body.has-wallpaper header .text-btn { background: rgba(0,0,0,.35); color: #fff; }
-body.has-wallpaper #clock, body.has-wallpaper #date, body.has-wallpaper .tile > a, body.has-wallpaper .tile > button:not(.edit) { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
-body.has-wallpaper .badge { text-shadow: none; }
+body.has-wallpaper header .text-btn { background: color-mix(in srgb, var(--surface) 78%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); backdrop-filter: blur(14px); }
+body.has-wallpaper header .text-btn:hover { background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--text); }
+body.has-wallpaper .omnibox, body.has-wallpaper #suggestions {
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 4px 18px rgba(0,0,0,.22);
+}
+body.has-wallpaper #greeting, body.has-wallpaper #clock, body.has-wallpaper #date, body.has-wallpaper .tile > a, body.has-wallpaper .tile > button:not(.edit) { color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.45); }
+body.has-wallpaper .badge { text-shadow: none; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
 
 dialog { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
 dialog::backdrop { background: rgba(0,0,0,.35); }
 #drawer {
-  position: fixed; inset: 0 0 0 auto; margin: 0;
-  width: min(360px, 100%); height: 100%; max-height: 100%;
-  border-width: 0 0 0 1px;
+  position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0;
+  width: min(360px, 100%); height: 100%; height: 100dvh; max-height: 100dvh;
+  border-width: 0 0 0 1px; overflow: clip; box-shadow: -8px 0 32px rgba(0,0,0,.18);
 }
-#drawer { overflow: clip; padding: 0; }
 .panel { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); }
 .sub { z-index: 1; transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
 .sub.open { transform: none; visibility: visible; transition: transform .25s ease; }
 .sub .bar { justify-content: flex-start; }
 @media (prefers-reduced-motion: reduce) { .sub, .sub.open { transition: none; } }
-.nav-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font-weight: 600; }
+.nav-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; text-align: left; font-weight: 600; }
 .nav-row .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-weight: 400; color: var(--muted); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
 .bar:last-child { border: 0; border-top: 1px solid var(--line); }
 h2 { font-size: 16px; font-weight: 600; }
 .scroll { flex: 1; overflow-y: auto; }
-section { padding: 18px 20px; border-bottom: 1px solid var(--line); }
+section { padding: 16px 20px; border-bottom: 1px solid var(--line); }
 section:last-child { border: 0; }
 h3 { margin-bottom: 12px; font-size: 14px; font-weight: 600; }
 .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--soft); }
@@ -138,14 +154,23 @@ h3 { margin-bottom: 12px; font-size: 14px; font-weight: 600; }
 .walls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .walls button { height: 60px; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); font-size: 11px; line-height: 1.2; }
 .walls img { display: block; width: 100%; height: 100%; object-fit: cover; }
-#credit { position: fixed; left: 12px; bottom: 10px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #fff; text-decoration: none; text-shadow: 0 1px 3px #000; }
+#credit { position: fixed; left: 12px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #fff; text-decoration: none; text-shadow: 0 1px 3px #000; }
 #credit:hover { text-decoration: underline; }
 #dropzone { width: 100%; margin-top: 12px; padding: 14px; border: 1px dashed var(--line); border-radius: 8px; overflow-wrap: anywhere; color: var(--muted); }
 #dropzone:hover, #dropzone.over { border-color: var(--accent); color: var(--text); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.field-input, .field-select {
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--soft); color: var(--text); max-width: 160px; font-size: 13px;
+}
 input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
 #shortcutList { list-style: none; margin: 8px 0; }
+#shortcutList .row { gap: 6px; }
+#shortcutList .row > div { flex: 1; min-width: 0; }
 #shortcutList small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.move-btn { width: 28px; height: 28px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); flex: none; }
+.move-btn:hover:not(:disabled) { background: var(--surface); color: var(--text); }
+.move-btn:disabled { opacity: .3; cursor: default; }
 .btn { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; }
 .btn:hover { background: var(--soft); }
 .btn:disabled { opacity: .45; cursor: default; }
@@ -153,16 +178,17 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
 .btn.primary:hover { filter: brightness(1.08); }
 .link { color: var(--danger); padding: 6px 0; }
 .link:hover { text-decoration: underline; }
-.actions { display: flex; gap: 8px; margin-top: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.hint-text { color: var(--muted); font-size: 13px; line-height: 1.45; margin-bottom: 10px; }
 
-#editor { margin: auto; width: min(360px, calc(100% - 32px)); padding: 20px; border-radius: 14px; }
+#editor { margin: auto; width: min(360px, calc(100% - 32px)); padding: 20px; border-radius: 16px; box-shadow: 0 12px 36px rgba(0,0,0,.25); }
 #editor label { display: block; margin-top: 14px; color: var(--muted); font-size: 13px; }
 #editor input { display: block; width: 100%; margin-top: 5px; padding: 8px 10px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
 #urlError { margin-top: 6px; color: var(--danger); font-size: 12px; }
 #editor .actions { justify-content: flex-end; margin-top: 20px; }
 #editor .link { margin-right: auto; }
 
-#toast { position: fixed; inset: auto auto 24px 50%; transform: translateX(-50%); margin: 0; border: 0; padding: 8px 14px; border-radius: 8px; background: #111; color: #fff; font-size: 13px; }
+#toast { position: fixed; inset: auto auto 24px 50%; transform: translateX(-50%); margin: 0; border: 0; padding: 8px 14px; border-radius: 8px; background: #111; color: #fff; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
 
 @media (max-width: 440px) { .tile { width: calc(25% - 3px); } }
 </style>
@@ -173,6 +199,7 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
 </header>
 
 <main>
+  <div id="greeting" hidden></div>
   <div id="clock"></div>
   <div id="date" hidden></div>
 
@@ -193,53 +220,58 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
 
 <dialog id="drawer" aria-labelledby="drawerTitle">
   <div class="panel" id="mainPanel">
-  <div class="bar">
-    <h2 id="drawerTitle">Customize IWA</h2>
-    <button type="button" class="icon-btn" id="closeDrawer" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="bar">
+      <h2 id="drawerTitle">Customize IWA</h2>
+      <button type="button" class="icon-btn" id="closeDrawer" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="scroll">
+      <section>
+        <h3>Theme</h3>
+        <div class="segmented" id="modes">
+          <button type="button" data-mode="light">Light</button>
+          <button type="button" data-mode="dark">Dark</button>
+          <button type="button" data-mode="system">System</button>
+        </div>
+        <div class="swatches" id="themes"></div>
+      </section>
+      <section>
+        <button type="button" class="nav-row" data-sub="wallPanel" id="openWalls" aria-controls="wallPanel">
+          <span>Wallpaper</span>
+          <span class="value" id="wallName"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </section>
+      <section>
+        <button type="button" class="nav-row" data-sub="displayPanel" id="openDisplay" aria-controls="displayPanel">
+          <span>Display &amp; Search</span>
+          <span class="value" id="displayValue"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </section>
+      <section>
+        <button type="button" class="nav-row" data-sub="shortcutsPanel" id="openShortcuts" aria-controls="shortcutsPanel">
+          <span>Shortcuts</span>
+          <span class="value" id="shortcutsCount"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </section>
+      <section>
+        <button type="button" class="nav-row" data-sub="backupPanel" id="openBackup" aria-controls="backupPanel">
+          <span>Backup</span>
+          <span class="value">Export / Import</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </section>
+    </div>
+    <div class="bar">
+      <button type="button" class="link" id="resetAll">Reset everything</button>
+      <button type="button" class="btn primary" id="done">Done</button>
+    </div>
   </div>
-  <div class="scroll">
-    <section>
-      <h3>Theme</h3>
-      <div class="segmented" id="modes">
-        <button type="button" data-mode="light">Light</button>
-        <button type="button" data-mode="dark">Dark</button>
-        <button type="button" data-mode="system">System</button>
-      </div>
-      <div class="swatches" id="themes"></div>
-    </section>
-    <section>
-      <button type="button" class="nav-row" id="openWalls" aria-controls="wallPanel">
-        <span>Wallpaper</span>
-        <span class="value" id="wallName"></span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-      </button>
-    </section>
-    <section>
-      <h3>Display</h3>
-      <label class="row">Date<input type="checkbox" data-setting="showDate"></label>
-      <label class="row">Seconds<input type="checkbox" data-setting="showSeconds"></label>
-      <label class="row">Shortcuts<input type="checkbox" data-setting="showShortcuts"></label>
-      <label class="row">Online suggestions<input type="checkbox" data-setting="liveSuggestions"></label>
-      <label class="row">Remember searches<input type="checkbox" data-setting="saveHistory"></label>
-      <button type="button" class="link" id="clearHistory">Clear search history</button>
-    </section>
-    <section>
-      <h3>Shortcuts</h3>
-      <ul id="shortcutList"></ul>
-      <div class="actions">
-        <button type="button" class="btn" id="addShortcut">Add shortcut</button>
-        <button type="button" class="link" id="removeAll">Remove all</button>
-      </div>
-    </section>
-  </div>
-  <div class="bar">
-    <button type="button" class="link" id="resetAll">Reset everything</button>
-    <button type="button" class="btn primary" id="done">Done</button>
-  </div>
-  </div>
+
   <div class="panel sub" id="wallPanel" role="group" aria-labelledby="wallTitle" inert>
     <div class="bar">
-      <button type="button" class="icon-btn" id="backWalls" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button type="button" class="icon-btn back-btn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
       <h2 id="wallTitle">Wallpaper</h2>
     </div>
     <div class="scroll">
@@ -248,6 +280,68 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
         <button type="button" id="dropzone">Upload or drop an image</button>
         <input type="file" id="file" accept="image/*" hidden>
         <button type="button" class="link" id="removeImage" hidden>Remove image</button>
+      </section>
+    </div>
+  </div>
+
+  <div class="panel sub" id="displayPanel" role="group" aria-labelledby="displayTitle" inert>
+    <div class="bar">
+      <button type="button" class="icon-btn back-btn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2 id="displayTitle">Display &amp; Search</h2>
+    </div>
+    <div class="scroll">
+      <section>
+        <h3>Search</h3>
+        <label class="row">Search engine
+          <select class="field-select" id="engineSelect"></select>
+        </label>
+        <label class="row">Online suggestions<input type="checkbox" data-setting="liveSuggestions"></label>
+        <label class="row">Remember searches<input type="checkbox" data-setting="saveHistory"></label>
+        <button type="button" class="link" id="clearHistory">Clear search history</button>
+      </section>
+      <section>
+        <h3>Page</h3>
+        <label class="row">Greeting<input type="checkbox" data-setting="showGreeting"></label>
+        <label class="row" id="nameRow" hidden>Your name
+          <input class="field-input" id="userNameInput" maxlength="24" placeholder="Optional" autocomplete="off">
+        </label>
+        <label class="row">Date<input type="checkbox" data-setting="showDate"></label>
+        <label class="row">24-hour clock<input type="checkbox" data-setting="use24Hour"></label>
+        <label class="row">Seconds<input type="checkbox" data-setting="showSeconds"></label>
+        <label class="row">Shortcuts<input type="checkbox" data-setting="showShortcuts"></label>
+      </section>
+    </div>
+  </div>
+
+  <div class="panel sub" id="shortcutsPanel" role="group" aria-labelledby="shortcutsTitle" inert>
+    <div class="bar">
+      <button type="button" class="icon-btn back-btn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2 id="shortcutsTitle">Shortcuts</h2>
+    </div>
+    <div class="scroll">
+      <section>
+        <ul id="shortcutList"></ul>
+        <div class="actions">
+          <button type="button" class="btn" id="addShortcut">Add shortcut</button>
+          <button type="button" class="link" id="removeAll">Remove all</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="panel sub" id="backupPanel" role="group" aria-labelledby="backupTitle" inert>
+    <div class="bar">
+      <button type="button" class="icon-btn back-btn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2 id="backupTitle">Backup</h2>
+    </div>
+    <div class="scroll">
+      <section>
+        <p class="hint-text">Export or restore your theme, shortcuts, and search history as a JSON file.</p>
+        <div class="actions">
+          <button type="button" class="btn" id="exportData">Export settings</button>
+          <button type="button" class="btn" id="importData">Import settings</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
       </section>
     </div>
   </div>
@@ -282,11 +376,19 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
   'use strict';
 
   const STORAGE_KEY = 'iwa_newtab_settings_v1';
-  const MAX_SHORTCUTS = 10;
-  const SEARCH_URL = 'https://www.google.com/search?q=';
   const HISTORY_KEY = 'iwa_newtab_history_v1';
+  const MAX_SHORTCUTS = 14;
   const MAX_HISTORY = 100;
   const MAX_REMOTE = 10;
+
+  const ENGINES = {
+    google: { name: 'Google', url: 'https://www.google.com/search?q=', bang: 'g' },
+    duckduckgo: { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=', bang: 'ddg' },
+    bing: { name: 'Bing', url: 'https://www.bing.com/search?q=', bang: 'b' },
+    perplexity: { name: 'Perplexity', url: 'https://www.perplexity.ai/search?q=', bang: 'p' },
+    wikipedia: { name: 'Wikipedia', url: 'https://en.wikipedia.org/w/index.php?search=', bang: 'w' },
+    youtube: { name: 'YouTube', url: 'https://www.youtube.com/results?search_query=', bang: 'yt' }
+  };
 
   const UNITS = {
     km: ['mi', (v) => v * 0.621371], mi: ['km', (v) => v / 0.621371],
@@ -329,7 +431,11 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     wallpaperType: 'photo',
     wallpaperValue: 'daily',
     wallpaperName: '',
-    showDate: false,
+    searchEngine: 'google',
+    showGreeting: false,
+    userName: '',
+    showDate: true,
+    use24Hour: false,
     showSeconds: false,
     showShortcuts: true,
     liveSuggestions: true,
@@ -358,6 +464,8 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
   let wallKey = null;
   let objectUrl = '';
   let thumbsRequested = false;
+  let activeSub = null;
+  let subTrigger = null;
 
   function el(tag, props = {}, ...children) {
     const node = Object.assign(document.createElement(tag), props);
@@ -383,6 +491,7 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
       next.wallpaperType = next.wallpaperValue ? 'photo' : 'none';
       next.wallpaperValue = next.wallpaperValue ? 'daily' : '';
     }
+    if (!Object.hasOwn(ENGINES, next.searchEngine)) next.searchEngine = DEFAULTS.searchEngine;
     if (!/^#[0-9a-f]{6}$/i.test(next.customAccent)) next.customAccent = DEFAULTS.customAccent;
     return next;
   }
@@ -429,9 +538,23 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     }
   }
 
-  const searchFor = (text) => SEARCH_URL + encodeURIComponent(text);
+  function parseBang(text) {
+    const match = text.trim().match(/^!([a-z]+)\s+(.+)$/i);
+    if (!match) return null;
+    const key = match[1].toLowerCase();
+    const engine = Object.values(ENGINES).find((e) => e.bang === key);
+    return engine ? { engine, term: match[2].trim() } : null;
+  }
 
-  const destination = (text) => toUrl(text) || searchFor(text.trim());
+  const activeEngine = () => ENGINES[state.searchEngine] || ENGINES.google;
+
+  const searchFor = (text) => activeEngine().url + encodeURIComponent(text);
+
+  function destination(text) {
+    const bang = parseBang(text);
+    if (bang) return bang.engine.url + encodeURIComponent(bang.term);
+    return toUrl(text) || searchFor(text.trim());
+  }
 
   function loadHistory() {
     try {
@@ -533,13 +656,15 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
   function localSuggestions(text) {
     const needle = text.toLowerCase();
     const url = toUrl(text);
+    const bang = parseBang(text);
     const answer = calculate(text);
     const result = [];
     if (url) result.push({ type: 'url', label: url, hint: 'Open', href: url });
+    if (bang) result.push({ type: 'search', label: bang.term, hint: bang.engine.name, href: bang.engine.url + encodeURIComponent(bang.term) });
     if (answer !== null) result.push({ type: 'math', label: '= ' + answer, hint: 'Calculator', href: searchFor(text) });
     const converted = convert(text);
     if (converted) result.push({ type: 'math', label: converted, hint: 'Conversion', href: searchFor(text) });
-    result.push({ type: 'search', label: text, hint: 'Google', href: searchFor(text) });
+    if (!bang) result.push({ type: 'search', label: text, hint: activeEngine().name, href: searchFor(text) });
 
     const seen = new Set(result.map((item) => item.href));
     const add = (list, limit) => list.filter((item) => {
@@ -683,7 +808,7 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
       return;
     }
     const local = localSuggestions(text);
-    const wanted = state.liveSuggestions && text.length > 1 && !toUrl(text) && calculate(text) === null && !convert(text);
+    const wanted = state.liveSuggestions && text.length > 1 && !toUrl(text) && !parseBang(text) && calculate(text) === null && !convert(text);
     const needle = text.toLowerCase();
     const cached = remoteCache.get(needle);
     remote = wanted ? cached || remote.filter((item) => item.type !== 'answer' && item.label.toLowerCase().startsWith(needle)) : [];
@@ -820,9 +945,20 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
 
   function tick() {
     const now = new Date();
-    const options = { hour: 'numeric', minute: '2-digit' };
+    const hour = now.getHours();
+    const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    const name = state.userName.trim();
+    $('greeting').textContent = name ? `${greet}, ${name}` : greet;
+    $('greeting').hidden = !state.showGreeting;
+
+    const options = { hour: state.use24Hour ? '2-digit' : 'numeric', minute: '2-digit', hour12: !state.use24Hour };
     if (state.showSeconds) options.second = '2-digit';
-    $('clock').textContent = now.toLocaleTimeString(undefined, options);
+    const parts = new Intl.DateTimeFormat(undefined, options).formatToParts(now);
+    $('clock').replaceChildren(...parts.reduce((acc, p, i) => {
+      if (p.type === 'literal' && /^\s+$/.test(p.value) && parts[i + 1]?.type === 'dayPeriod') return acc;
+      acc.push(p.type === 'dayPeriod' ? el('span', { className: 'period', textContent: p.value }) : p.value);
+      return acc;
+    }, []));
     $('date').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
     $('date').hidden = !state.showDate;
   }
@@ -844,6 +980,14 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
       edit);
   }
 
+  function moveShortcut(index, delta) {
+    const next = [...state.shortcuts];
+    const target = index + delta;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    update({ shortcuts: next });
+  }
+
   function renderShortcuts() {
     const nav = $('shortcuts');
     const full = state.shortcuts.length >= MAX_SHORTCUTS;
@@ -858,12 +1002,16 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     }
 
     $('shortcutList').replaceChildren(...state.shortcuts.map((shortcut, index) => {
+      const up = el('button', { type: 'button', className: 'move-btn', ariaLabel: `Move ${shortcut.name} up`, textContent: '↑', disabled: index === 0 });
+      const down = el('button', { type: 'button', className: 'move-btn', ariaLabel: `Move ${shortcut.name} down`, textContent: '↓', disabled: index === state.shortcuts.length - 1 });
+      up.addEventListener('click', () => moveShortcut(index, -1));
+      down.addEventListener('click', () => moveShortcut(index, 1));
       const edit = el('button', { type: 'button', className: 'btn', textContent: 'Edit' });
       edit.addEventListener('click', () => openEditor(index));
       const text = el('div', {}, shortcut.name, el('small', { textContent: shortcut.url }));
-      text.style.minWidth = '0';
-      return el('li', { className: 'row' }, text, edit);
+      return el('li', { className: 'row' }, text, up, down, edit);
     }));
+    $('shortcutsCount').textContent = state.shortcuts.length ? `${state.shortcuts.length} / ${MAX_SHORTCUTS}` : 'None';
     $('addShortcut').disabled = full;
     $('addShortcut').textContent = full ? `Limit of ${MAX_SHORTCUTS} reached` : 'Add shortcut';
     $('removeAll').hidden = !state.shortcuts.length;
@@ -887,10 +1035,22 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     };
   }
 
-  function showWalls(open) {
-    $('wallPanel').classList.toggle('open', open);
-    $('wallPanel').inert = !open;
-    $('mainPanel').inert = open;
+  function openSub(panelId, trigger) {
+    document.querySelectorAll('.sub').forEach((panel) => {
+      const match = panel.id === panelId;
+      panel.classList.toggle('open', match);
+      panel.inert = !match;
+    });
+    $('mainPanel').inert = Boolean(panelId);
+    activeSub = panelId ? $(panelId) : null;
+    if (trigger) subTrigger = trigger;
+    if (activeSub) {
+      if (panelId === 'wallPanel') loadThumbs();
+      activeSub.querySelector('.back-btn')?.focus({ preventScroll: true });
+    } else if (subTrigger) {
+      subTrigger.focus({ preventScroll: true });
+      subTrigger = null;
+    }
   }
 
   function render() {
@@ -898,13 +1058,36 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
       ? customTheme(state.customAccent)
       : THEMES.find((t) => t.id === state.themeId) || THEMES[0];
     const dark = state.mode === 'dark' || (state.mode === 'system' && darkQuery.matches);
+    const isClassic = theme.id === 'classic';
+    const accent = dark ? theme.accentDark : theme.accent;
+    const surface = dark
+      ? (isClassic ? '#292a2d' : `color-mix(in srgb, ${accent} 8%, #242528)`)
+      : (isClassic ? '#ffffff' : `color-mix(in srgb, ${accent} 4%, #ffffff)`);
+    const soft = dark
+      ? (isClassic ? '#35363a' : `color-mix(in srgb, ${accent} 14%, #303134)`)
+      : (isClassic ? '#f1f3f4' : `color-mix(in srgb, ${accent} 10%, #f1f3f4)`);
+    const line = dark
+      ? (isClassic ? '#46474b' : `color-mix(in srgb, ${accent} 22%, #424347)`)
+      : (isClassic ? '#dadce0' : `color-mix(in srgb, ${accent} 18%, #dadce0)`);
+
     root.dataset.mode = dark ? 'dark' : 'light';
     root.style.setProperty('--bg', dark ? theme.dark : theme.light);
-    root.style.setProperty('--accent', dark ? theme.accentDark : theme.accent);
+    root.style.setProperty('--surface', surface);
+    root.style.setProperty('--soft', soft);
+    root.style.setProperty('--line', line);
+    root.style.setProperty('--accent', accent);
+    root.style.setProperty('--on-accent', textOn(accent));
 
-    root.style.setProperty('--on-accent', textOn(dark ? theme.accentDark : theme.accent));
     $('customColor').value = state.customAccent;
     $('customSwatch').classList.toggle('active', theme.id === 'custom');
+
+    const engine = activeEngine();
+    $('engineSelect').value = state.searchEngine;
+    $('displayValue').textContent = engine.name;
+    query.placeholder = `Search ${engine.name} or enter address`;
+
+    $('nameRow').hidden = !state.showGreeting;
+    if ($('userNameInput') !== document.activeElement) $('userNameInput').value = state.userName;
 
     const isImage = state.wallpaperType === 'image' && Boolean(state.wallpaperValue);
     const photo = PHOTOS.find((p) => p.file === state.wallpaperValue);
@@ -913,8 +1096,8 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
       : photo ? photo.name : 'Daily';
     applyWallpaper();
 
-    document.querySelectorAll('[data-mode]').forEach((button) => {
-      if (button !== root) button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode));
+    document.querySelectorAll('#modes [data-mode]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode));
     });
     [...$('themes').querySelectorAll('button')].forEach((button, i) => button.setAttribute('aria-pressed', String(THEMES[i].id === theme.id)));
     const choices = ['none', 'daily', ...PHOTOS.map((p) => p.file)];
@@ -989,6 +1172,12 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     });
   }
 
+  Object.entries(ENGINES).forEach(([id, engine]) => {
+    $('engineSelect').append(el('option', { value: id, textContent: `${engine.name} (!${engine.bang})` }));
+  });
+  $('engineSelect').addEventListener('change', (e) => update({ searchEngine: e.target.value }));
+  $('userNameInput').addEventListener('input', (e) => update({ userName: e.target.value }));
+
   THEMES.forEach((theme) => {
     const button = el('button', { type: 'button', title: theme.name, ariaLabel: theme.name });
     button.style.background = theme.accent;
@@ -1005,22 +1194,22 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
   });
   $('themes').append(el('label', { id: 'customSwatch', className: 'custom', title: 'Custom colour' }, icon('plus'), picker));
 
-  $('openWalls').addEventListener('click', () => {
-    showWalls(true);
-    loadThumbs();
-    $('backWalls').focus({ preventScroll: true });
+  document.querySelectorAll('[data-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => openSub(btn.dataset.sub, btn));
   });
-  $('backWalls').addEventListener('click', () => {
-    showWalls(false);
-    $('openWalls').focus({ preventScroll: true });
+  document.querySelectorAll('.back-btn').forEach((btn) => {
+    btn.addEventListener('click', () => openSub(null));
   });
   drawer.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && $('wallPanel').classList.contains('open')) {
+    if (e.key === 'Escape' && activeSub) {
       e.preventDefault();
-      $('backWalls').click();
+      openSub(null);
     }
   });
-  drawer.addEventListener('close', () => showWalls(false));
+  drawer.addEventListener('close', () => {
+    subTrigger = null;
+    openSub(null);
+  });
 
   [{ name: 'None', type: 'none', value: '' }, { name: 'Daily', type: 'photo', value: 'daily' }]
     .concat(PHOTOS.map((p) => ({ name: p.name, type: 'photo', value: p.file })))
@@ -1073,8 +1262,18 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     query.focus();
   });
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !drawer.open && !editor.open) {
+      const tag = document.activeElement?.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        e.preventDefault();
+        query.focus();
+      }
+    }
+  });
+
   $('openDrawer').addEventListener('click', () => {
-    showWalls(false);
+    openSub(null);
     drawer.showModal();
   });
   $('closeDrawer').addEventListener('click', () => drawer.close());
@@ -1104,6 +1303,7 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     editor.close();
     removeShortcut(editing);
   });
+  $('urlInput').addEventListener('input', () => { $('urlError').hidden = true; });
   $('editorForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const url = toUrl($('urlInput').value);
@@ -1128,6 +1328,38 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
   confirmClick($('resetAll'), () => {
     saveHistory([]);
     if (update({ ...DEFAULTS, shortcuts: [] })) toast('Settings reset');
+  });
+
+  $('exportData').addEventListener('click', () => {
+    const payload = { settings: state, history };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = el('a', { href: url, download: 'newtab-backup.json' });
+    link.click();
+    URL.revokeObjectURL(url);
+    toast('Settings exported');
+  });
+
+  $('importData').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (data && typeof data.settings === 'object') {
+        if (Array.isArray(data.history)) saveHistory(data.history.filter((h) => h && typeof h.text === 'string' && /^https?:/.test(h.href)));
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data.settings)); } catch {}
+        state = load();
+        wallKey = null;
+        render();
+        toast('Settings imported');
+      } else {
+        toast('Invalid backup file');
+      }
+    } catch {
+      toast('Could not read backup file');
+    }
   });
 
   $('dropzone').addEventListener('click', () => $('file').click());
