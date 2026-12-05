@@ -43,11 +43,11 @@ button { background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-header { display: flex; justify-content: flex-end; padding: 12px 16px; }
+header { position: absolute; top: 0; right: 0; z-index: 2; display: flex; justify-content: flex-end; padding: 12px 16px; }
 .text-btn { padding: 7px 12px; border-radius: 8px; color: var(--muted); }
 .text-btn:hover { background: var(--soft); color: var(--text); }
 
-main { width: 100%; max-width: 616px; margin: 0 auto; padding: 11vh 16px 40px; text-align: center; }
+main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 616px; margin: 0 auto; padding: 56px 16px; text-align: center; }
 #clock { font-size: clamp(48px, 10vw, 68px); font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 #date { margin-top: 4px; color: var(--muted); font-size: 15px; }
 
@@ -66,6 +66,7 @@ main { width: 100%; max-width: 616px; margin: 0 auto; padding: 11vh 16px 40px; t
 .icon-btn:hover { background: var(--soft); color: var(--text); }
 
 #suggestions {
+  max-height: max(220px, calc(50vh - 40px)); overflow-y: auto; overscroll-behavior: contain;
   position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0;
   list-style: none; padding: 6px;
   background: var(--surface); color: var(--text);
@@ -83,22 +84,22 @@ main { width: 100%; max-width: 616px; margin: 0 auto; padding: 11vh 16px 40px; t
 
 #shortcuts { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 32px; }
 .tile { position: relative; width: 100px; }
-.tile > a, .tile > button {
+.tile > a, .tile > button:not(.edit) {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   width: 100%; padding: 12px 8px; border-radius: 12px;
   text-decoration: none; color: inherit; font-size: 12px;
 }
-.tile > a:hover, .tile > button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.tile > a:hover, .tile > button:not(.edit):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .tile .label { flex: none; width: 100%; text-align: center; }
 .badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--soft); color: var(--text); font-size: 17px; font-weight: 600; }
 .badge img { width: 22px; height: 22px; }
-.tile .edit { position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; opacity: 0; background: var(--surface); color: var(--text); }
+.tile .edit { display: grid; place-items: center; padding: 0; position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; opacity: 0; background: var(--surface); color: var(--text); }
 .tile:hover .edit, .tile .edit:focus-visible { opacity: 1; }
 .tile .edit svg { width: 14px; height: 14px; }
 @media (hover: none) { .tile .edit { opacity: 1; } }
 
 body.has-wallpaper header .text-btn { background: rgba(0,0,0,.35); color: #fff; }
-body.has-wallpaper #clock, body.has-wallpaper #date, body.has-wallpaper .tile > a, body.has-wallpaper .tile > button { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+body.has-wallpaper #clock, body.has-wallpaper #date, body.has-wallpaper .tile > a, body.has-wallpaper .tile > button:not(.edit) { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
 body.has-wallpaper .badge { text-shadow: none; }
 
 dialog { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
@@ -218,7 +219,7 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
       <label class="row">Date<input type="checkbox" data-setting="showDate"></label>
       <label class="row">Seconds<input type="checkbox" data-setting="showSeconds"></label>
       <label class="row">Shortcuts<input type="checkbox" data-setting="showShortcuts"></label>
-      <label class="row">Suggestions from Wikipedia<input type="checkbox" data-setting="liveSuggestions"></label>
+      <label class="row">Online suggestions<input type="checkbox" data-setting="liveSuggestions"></label>
       <label class="row">Remember searches<input type="checkbox" data-setting="saveHistory"></label>
       <button type="button" class="link" id="clearHistory">Clear search history</button>
     </section>
@@ -285,23 +286,17 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
   const SEARCH_URL = 'https://www.google.com/search?q=';
   const HISTORY_KEY = 'iwa_newtab_history_v1';
   const MAX_HISTORY = 100;
-  const MAX_SUGGESTIONS = 8;
+  const MAX_REMOTE = 10;
 
-  const SITES = [
-    ['YouTube', 'youtube.com'], ['Gmail', 'mail.google.com'], ['Google Drive', 'drive.google.com'],
-    ['Google Docs', 'docs.google.com'], ['Google Classroom', 'classroom.google.com'], ['Google Calendar', 'calendar.google.com'],
-    ['Google Maps', 'maps.google.com'], ['Google Translate', 'translate.google.com'], ['Wikipedia', 'wikipedia.org'],
-    ['GitHub', 'github.com'], ['Reddit', 'reddit.com'], ['Amazon', 'amazon.com'], ['Netflix', 'netflix.com'],
-    ['Spotify', 'open.spotify.com'], ['Discord', 'discord.com'], ['Twitch', 'twitch.tv'], ['Instagram', 'instagram.com'],
-    ['LinkedIn', 'linkedin.com'], ['Canva', 'canva.com'], ['Stack Overflow', 'stackoverflow.com']
-  ];
-
-  const KEYWORDS = {
-    yt: ['YouTube', 'https://www.youtube.com/results?search_query='],
-    w: ['Wikipedia', 'https://en.wikipedia.org/w/index.php?search='],
-    maps: ['Google Maps', 'https://www.google.com/maps/search/'],
-    gh: ['GitHub', 'https://github.com/search?q='],
-    img: ['Google Images', 'https://www.google.com/search?udm=2&q=']
+  const UNITS = {
+    km: ['mi', (v) => v * 0.621371], mi: ['km', (v) => v / 0.621371],
+    m: ['ft', (v) => v * 3.28084], ft: ['m', (v) => v / 3.28084],
+    cm: ['in', (v) => v / 2.54], in: ['cm', (v) => v * 2.54],
+    kg: ['lb', (v) => v * 2.204623], lb: ['kg', (v) => v / 2.204623], lbs: ['kg', (v) => v / 2.204623],
+    g: ['oz', (v) => v / 28.349523], oz: ['g', (v) => v * 28.349523],
+    l: ['gal', (v) => v / 3.785412], gal: ['l', (v) => v * 3.785412],
+    c: ['°F', (v) => v * 9 / 5 + 32], f: ['°C', (v) => (v - 32) * 5 / 9],
+    mph: ['km/h', (v) => v * 1.609344], kmh: ['mph', (v) => v / 1.609344]
   };
 
   const THEMES = [
@@ -434,16 +429,9 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     }
   }
 
-  function keywordSearch(input) {
-    const [, key, rest] = input.trim().match(/^(\S+)\s+(.+)$/) || [];
-    if (!key || !Object.hasOwn(KEYWORDS, key.toLowerCase())) return null;
-    const [name, base] = KEYWORDS[key.toLowerCase()];
-    return { type: 'search', label: rest, hint: 'Search ' + name, href: base + encodeURIComponent(rest) };
-  }
-
   const searchFor = (text) => SEARCH_URL + encodeURIComponent(text);
 
-  const destination = (text) => toUrl(text) || keywordSearch(text)?.href || searchFor(text.trim());
+  const destination = (text) => toUrl(text) || searchFor(text.trim());
 
   function loadHistory() {
     try {
@@ -534,6 +522,14 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     }
   }
 
+  function convert(text) {
+    const [, amount, unit] = text.trim().match(/^(-?\d+(?:\.\d+)?)\s*([a-z]+)$/i) || [];
+    const key = unit?.toLowerCase();
+    if (!key || !Object.hasOwn(UNITS, key)) return null;
+    const [target, formula] = UNITS[key];
+    return `= ${Number(formula(Number(amount)).toFixed(2))} ${target}`;
+  }
+
   function localSuggestions(text) {
     const needle = text.toLowerCase();
     const url = toUrl(text);
@@ -541,8 +537,9 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     const result = [];
     if (url) result.push({ type: 'url', label: url, hint: 'Open', href: url });
     if (answer !== null) result.push({ type: 'math', label: '= ' + answer, hint: 'Calculator', href: searchFor(text) });
-    const keyword = !url && keywordSearch(text);
-    result.push(keyword || { type: 'search', label: text, hint: 'Google', href: searchFor(text) });
+    const converted = convert(text);
+    if (converted) result.push({ type: 'math', label: converted, hint: 'Conversion', href: searchFor(text) });
+    result.push({ type: 'search', label: text, hint: 'Google', href: searchFor(text) });
 
     const seen = new Set(result.map((item) => item.href));
     const add = (list, limit) => list.filter((item) => {
@@ -559,14 +556,9 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
       add(history
         .filter((h) => matches(h.text, needle))
         .sort((a, b) => rank(b) - rank(a))
-        .map(fromHistory), 4);
+        .map(fromHistory), 5);
     }
-    if (needle.length > 1) {
-      add(SITES
-        .filter(([name, host]) => matches(name, needle) || host.startsWith(needle))
-        .map(([name, host]) => ({ type: 'url', label: name, hint: host, href: toUrl(host) })), 2);
-    }
-    return result.slice(0, MAX_SUGGESTIONS);
+    return result;
   }
 
   function closeSuggestions() {
@@ -582,6 +574,7 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     [...list.children].forEach((row, i) => row.setAttribute('aria-selected', String(i === selected)));
     if (selected >= 0) query.setAttribute('aria-activedescendant', 'option' + selected);
     else query.removeAttribute('aria-activedescendant');
+    list.children[selected]?.scrollIntoView({ block: 'nearest' });
   }
 
   function marked(label) {
@@ -600,10 +593,12 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     suggest();
   }
 
+  const textOf = (item) => (item.type === 'math' || item.type === 'answer' ? '' : item.label);
+
   function showSuggestions() {
     list.replaceChildren(...items.map((item, i) => {
       const row = el('li', { id: 'option' + i, role: 'option' },
-        icon(item.type),
+        icon(item.type === 'answer' ? 'search' : item.type),
         marked(item.label),
         el('span', { className: 'hint', textContent: item.hint }));
       if (item.saved) {
@@ -615,8 +610,8 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
         row.append(remove);
       }
       row.addEventListener('mousedown', (e) => e.preventDefault());
-      row.addEventListener('mousemove', () => { selected = i; highlight(); });
-      row.addEventListener('click', () => visit(item.type === 'math' ? '' : item.label, item.href));
+      row.addEventListener('mousemove', () => { if (selected !== i) { selected = i; highlight(); } });
+      row.addEventListener('click', () => visit(textOf(item), item.href));
       return row;
     }));
     list.hidden = !items.length;
@@ -631,9 +626,51 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     showSuggestions();
   }
 
+  const searchItem = (label, hint = '') => ({ type: 'search', label, hint, href: searchFor(label) });
+
+  async function getJson(url, signal) {
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error('Request failed');
+    return response.json();
+  }
+
+  const SOURCES = [
+    async (text, signal) => {
+      const data = await getJson('https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=' + encodeURIComponent(text), signal);
+      const answer = data.Answer && typeof data.Answer === 'string' ? data.Answer : data.AbstractText || data.Definition;
+      return answer ? [{ type: 'answer', label: answer, hint: data.Heading || 'Answer', href: searchFor(text) }] : [];
+    },
+    async (text, signal) => {
+      const data = await getJson('https://api.datamuse.com/sug?max=6&s=' + encodeURIComponent(text), signal);
+      return data.map((entry) => searchItem(entry.word));
+    },
+    async (text, signal) => {
+      const data = await getJson('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=prefixsearch&gpslimit=6&prop=description&gpssearch=' + encodeURIComponent(text), signal);
+      return Object.values(data.query?.pages || {})
+        .sort((a, b) => a.index - b.index)
+        .map((page) => searchItem(page.title, page.description));
+    }
+  ];
+
   function combine(local, found) {
     const seen = new Set(local.map((item) => item.label.toLowerCase()));
-    return local.concat(found.filter((item) => !seen.has(item.label.toLowerCase()))).slice(0, MAX_SUGGESTIONS);
+    const answers = found.filter((item) => item.type === 'answer');
+    const phrases = new Map();
+    found.filter((item) => item.type !== 'answer').forEach((item) => {
+      const key = item.label.toLowerCase();
+      if (!seen.has(key) && (!phrases.has(key) || item.hint)) phrases.set(key, item);
+    });
+    return [...local.slice(0, 1), ...answers, ...local.slice(1), ...[...phrases.values()].slice(0, MAX_REMOTE)];
+  }
+
+  function refresh(text, local, found) {
+    const current = items[selected];
+    const top = list.scrollTop;
+    remote = found;
+    items = combine(local, remote);
+    selected = current ? items.findIndex((item) => item.href === current.href && item.label === current.label) : -1;
+    showSuggestions();
+    list.scrollTop = top;
   }
 
   function suggest() {
@@ -646,33 +683,35 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
       return;
     }
     const local = localSuggestions(text);
-    const wanted = state.liveSuggestions && text.length > 1 && !toUrl(text) && !keywordSearch(text) && calculate(text) === null;
+    const wanted = state.liveSuggestions && text.length > 1 && !toUrl(text) && calculate(text) === null && !convert(text);
     const needle = text.toLowerCase();
     const cached = remoteCache.get(needle);
-    remote = wanted ? cached || remote.filter((item) => item.label.toLowerCase().startsWith(needle)) : [];
+    remote = wanted ? cached || remote.filter((item) => item.type !== 'answer' && item.label.toLowerCase().startsWith(needle)) : [];
     items = combine(local, remote);
     showSuggestions();
+    list.scrollTop = 0;
     if (!wanted || cached) return;
 
     debounce = setTimeout(async () => {
       controller = new AbortController();
       const { signal } = controller;
-      try {
-        const response = await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=prefixsearch&gpslimit=5&prop=description&gpssearch=' + encodeURIComponent(text), { signal });
-        if (!response.ok) return;
-        const data = await response.json();
-        const found = Object.values(data.query?.pages || {})
-          .sort((a, b) => a.index - b.index)
-          .map((page) => ({ type: 'search', label: page.title, hint: page.description || '', href: searchFor(page.title) }));
-        remoteCache.set(needle, found);
-        if (signal.aborted || query.value.trim() !== text) return;
-        remote = found;
-        items = combine(local, remote);
-        if (selected >= items.length) selected = -1;
-        showSuggestions();
-      } catch {
-        return;
-      }
+      const results = SOURCES.map(() => []);
+      const stale = remote;
+      let failed = false;
+      await Promise.all(SOURCES.map(async (source, i) => {
+        try {
+          results[i] = await source(text, signal);
+        } catch {
+          failed = true;
+          return;
+        }
+        if (signal.aborted) return;
+        const fresh = results.flat();
+        refresh(text, local, fresh.concat(stale));
+      }));
+      if (signal.aborted) return;
+      if (!failed) remoteCache.set(needle, results.flat());
+      refresh(text, local, results.flat());
     }, 150);
   }
 
@@ -1019,13 +1058,13 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent);
     } else if (e.key === 'Delete' && e.shiftKey && !list.hidden && items[selected]?.saved) {
       e.preventDefault();
       forget(items[selected]);
-    } else if (e.key === 'Tab' && !list.hidden && items[selected] && items[selected].type !== 'math') {
+    } else if (e.key === 'Tab' && !list.hidden && items[selected] && textOf(items[selected])) {
       e.preventDefault();
       query.value = items[selected].label;
       suggest();
     } else if (e.key === 'Enter' && !list.hidden && items[selected]) {
       e.preventDefault();
-      visit(items[selected].type === 'math' ? '' : items[selected].label, items[selected].href);
+      visit(textOf(items[selected]), items[selected].href);
     }
   });
   $('clearQuery').addEventListener('click', () => {
